@@ -417,6 +417,16 @@ class AiStore:
         row = self.db.execute("SELECT citations FROM chat_messages WHERE id = ?", (message_id,)).fetchone()
         return decode_citations(row[0]) if row else []
 
+    def replace_message(self, message_id, conversation_id, content, stopped=False, finish_reason=None, citations=None):
+        encoded = json.dumps(citations, ensure_ascii=False) if citations else None
+        with self.db:
+            result = self.db.execute("""
+                UPDATE chat_messages SET content = ?, stopped = ?, finish_reason = ?, citations = ?
+                WHERE id = ? AND conversation_id = ? AND role = 'assistant'
+            """, (content, 1 if stopped else 0, finish_reason, encoded, message_id, conversation_id))
+            if not result.rowcount:
+                raise ValueError("原回答已更改，请刷新后重试。")
+
     def append_answer(self, conversation_id, previous, text, reason, citations=None):
         encoded = json.dumps(citations, ensure_ascii=False) if citations else None
         with self.db:
@@ -497,6 +507,7 @@ def prepare_chat(config, data, store, expression_store):
     created_new = False
     inserted_id = None
     previous = None
+    replace = None
     if action in ("send", "selection"):
         if action == "selection":
             task = data.get("task")
@@ -531,8 +542,9 @@ def prepare_chat(config, data, store, expression_store):
         if conversation_id is None or store.conversation(conversation_id) is None:
             raise ValueError("对话不存在。")
         rows = store.messages(conversation_id)
+        # 旧回答保留到新回答生成成功后再原地替换，失败或中断前不删除。
         if rows and rows[-1].role == "assistant":
-            store.delete_message(rows[-1].id)
+            replace = rows[-1]
             rows = rows[:-1]
         if not rows or rows[-1].role != "user":
             raise ValueError("没有可重新生成的提问。")
@@ -541,7 +553,12 @@ def prepare_chat(config, data, store, expression_store):
             refs = rows[-1].refs
     else:
         raise ValueError("不支持的操作。")
-    messages = rows[:index] if previous else store.messages(conversation_id)
+    if previous:
+        messages = rows[:index]
+    elif action == "regenerate":
+        messages = rows
+    else:
+        messages = store.messages(conversation_id)
     full = [{"role": message.role, "content": message.content} for message in messages]
     selection = selection_task(full[-1]["content"]) if full else None
     ledger = CitationLedger(config["library_budget"])
@@ -592,6 +609,7 @@ def prepare_chat(config, data, store, expression_store):
 
     info = {
         "previous": previous,
+        "replace": replace,
         "dropped": dropped,           # 超出本次上下文窗口、未带入的更早消息数
         "total": len(full),
         "window": window,

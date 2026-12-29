@@ -121,6 +121,17 @@ function copyButton(getText) {
     return button;
 }
 
+function normalizeExpression(text) {
+    return String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function citationMatchesEntry(citation, entry) {
+    if (!entry || String(entry.id) !== String(citation.id)) return false;
+    if (citation.created_at) return entry.created_at === citation.created_at;
+    return String(entry.created_at || "").slice(0, 10) === citation.day
+        && normalizeExpression(entry.english) === normalizeExpression(citation.english);
+}
+
 function aiCard(message, latest) {
     const card = element("article", "", "chat-card assistant");
     const body = element("div", "", "markdown");
@@ -144,7 +155,9 @@ function aiCard(message, latest) {
     if (latest && !generating) {
         const again = actionIcon("refresh", "重新生成");
         again.type = "button";
-        again.addEventListener("click", () => runGeneration({ action: "regenerate", conversation_id: currentConversation }));
+        again.addEventListener("click", () => runGeneration({
+            action: "regenerate", conversation_id: currentConversation, old_content: message.content,
+        }));
         actions.append(again);
     }
     if (message.content && !message.stopped) {
@@ -154,15 +167,32 @@ function aiCard(message, latest) {
         actions.append(extract);
     }
     card.append(body);
-    // 知识来源：只列出后端校验过、确实检索到的收藏；点击跳到原始记录。
+    // 知识来源：只列出后端校验过、确实检索到的收藏；点击前核对记录身份。
     if (message.citations?.length) {
         const sources = element("div", "", "citations");
         sources.append(element("span", "引用收藏", "citations-label"));
         for (const citation of message.citations) {
-            const chip = element("button", `[${citation.n}] ${citation.english}`, "citation");
+            const valid = citation.valid !== false;
+            const chip = element("button", `[${citation.n}] ${citation.english}`,
+                valid ? "citation" : "citation invalid");
             chip.type = "button";
-            chip.title = `跳转到这条收藏（收藏于 ${citation.day}）`;
-            chip.addEventListener("click", () => jumpToEntry(citation.id));
+            if (valid) {
+                chip.title = `跳转到这条收藏（收藏于 ${citation.day}）`;
+                chip.addEventListener("click", () => {
+                    const current = expressionEntries().find(entry => String(entry.id) === String(citation.id));
+                    if (current && citationMatchesEntry(citation, current)) {
+                        jumpToEntry(citation.id);
+                    } else {
+                        chip.classList.add("invalid");
+                        chip.title = "原收藏已删除或已变更，仅保留历史引用文字";
+                        notify("这条引用对应的收藏已不存在或已变更。");
+                    }
+                });
+            } else {
+                chip.title = "原收藏已删除或已变更，仅保留历史引用文字";
+                chip.setAttribute("aria-disabled", "true");
+                chip.addEventListener("click", () => notify("这条引用对应的收藏已不存在或已被替换。"));
+            }
             sources.append(chip);
         }
         card.append(sources);
@@ -771,6 +801,9 @@ async function waitForAssistant(conversationId, payload) {
             if (payload.action === "continue") {
                 const answer = data.messages.find(message => message.id === payload.message_id);
                 if (answer?.content !== payload.previous) return;
+            } else if (payload.action === "regenerate" && payload.old_content !== undefined) {
+                const answer = data.messages.at(-1);
+                if (answer?.role === "assistant" && answer.content !== payload.old_content) return;
             } else if (data.messages.at(-1)?.role === "assistant") return;
         } catch { /* 落库尚未完成，继续等待 */ }
         await new Promise((resolve) => setTimeout(resolve, 300));

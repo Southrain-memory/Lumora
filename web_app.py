@@ -20,6 +20,8 @@ from urllib.request import ProxyHandler, Request, build_opener, urlopen
 import studio
 from ai import (selection_task, study_expressions, AiStore, ClientGone, UpstreamError, profile_for_form, public_profiles, read_profiles, list_upstream_models, load_config,
                 open_chat_stream, prepare_chat, probe_context_window, public_config, run_chat_turns, save_config, test_connection)
+from backup import export_full, restore_full
+from knowledge import citation_matches
 from storage import ExpressionStore, parse_backup
 
 
@@ -54,8 +56,8 @@ HOST = os.environ.get("LUMORA_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LUMORA_PORT", "18467"))
 # 代码版本标记：/health 会报告它。双击启动时若发现端口上是旧版本实例，
 # 新进程会自动请旧实例退出并接管端口，无需注销或手动重启。
-APP_BUILD = 44
-VERSION = "1.0.0"
+APP_BUILD = 45
+VERSION = "1.1.0"
 # 远程访问白名单：默认仅放行本机入口，不内置任何个人域名（防 DNS 重绑定）。
 # 需要远程访问时用 LUMORA_ALLOWED_HOSTS（逗号分隔）显式声明对外域名；
 # Host/Origin 检查只放行本机与这些域名。
@@ -149,6 +151,16 @@ class RequestHandler(BaseHTTPRequestHandler):
             filename, content_type = FILES[self.path]
             self.send_content((ASSETS / filename).read_bytes(), content_type,
                               allow_same_origin_frame=self.path == "/phone-view")
+        elif self.path == "/api/backup/full":
+            try:
+                with closing(ExpressionStore(self.server.db_path)) as store, \
+                        closing(AiStore(self.server.ai_db_path)) as chat:
+                    snapshot = export_full(store, chat)
+                payload = (json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+                self.send_content(payload, "application/json; charset=utf-8",
+                                  download="Lumora-full-backup.json")
+            except (sqlite3.Error, ValueError) as error:
+                self.send_json({"error": str(error)}, 500)
         elif self.path in ("/api/entries", "/api/backup"):
             try:
                 with closing(ExpressionStore(self.server.db_path)) as store:
@@ -199,10 +211,18 @@ class RequestHandler(BaseHTTPRequestHandler):
                             elif kind == "ids":
                                 known = sum(1 for value in ref.get("ids", []) if int(value) in all_entries)
                                 ref_labels.append(f"引用 {known} 条表达" if known else "引用已删除")
+                        citations = []
+                        for citation in message.citations:
+                            row = dict(citation) if isinstance(citation, dict) else {}
+                            entry = all_entries.get(row.get("id"))
+                            if entry is None and str(row.get("id", "")).isdigit():
+                                entry = all_entries.get(int(row["id"]))
+                            row["valid"] = citation_matches(row, entry)
+                            citations.append(row)
                         messages.append({"id": str(message.id), "task": task[0] if task else None,
                                          "selection": task[1] if task else None, "role": message.role,
                                          "finish_reason": message.finish_reason,
-                                         "citations": message.citations, "ref_labels": ref_labels,
+                                         "citations": citations, "ref_labels": ref_labels,
                                          "content": message.content, "stopped": message.stopped})
                     self.send_json({"conversation": store.conversation(conversation_id), "messages": messages})
                 else:
@@ -252,8 +272,16 @@ class RequestHandler(BaseHTTPRequestHandler):
             content = self.rfile.read(size).decode("utf-8-sig")
             with closing(ExpressionStore(self.server.db_path)) as store:
                 if action == "restore":
-                    entries = parse_backup(content)
-                    store.restore(entries)
+                    try:
+                        snapshot = json.loads(content)
+                    except ValueError:
+                        snapshot = None
+                    if isinstance(snapshot, dict) and snapshot.get("version") == 2:
+                        with closing(AiStore(self.server.ai_db_path)) as chat:
+                            restore_full(store, chat, snapshot)
+                    else:
+                        entries = parse_backup(content)
+                        store.restore(entries)
                 else:
                     data = json.loads(content)
                     entry_id = None
@@ -363,11 +391,14 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.send_json({"error": str(error)}, 500)
                 return
 
+            streamed = []
+
             def forward_event(kind, value):
                 # SSE 转发：客户端断开时抛出 ClientGone，让生成循环尽快停下。
                 try:
                     if kind == "content":
                         self.send_sse("content", value)
+                        streamed.append(value["text"])
                     elif kind == "tool":
                         self.send_sse("tool", value)
                     elif kind == "tool_done":
@@ -387,9 +418,10 @@ class RequestHandler(BaseHTTPRequestHandler):
                 if tool_error:
                     upstream_error = tool_error
             except ClientGone:
-                # 前端点「停止生成」：连接被切断，保留已生成的部分并标记为停止。
+                # 前端点「停止生成」：保存已经发送给浏览器的正文并标记为可续写。
                 client_stopped = True
                 reason = "interrupted"
+                parts = streamed
             except (UpstreamError, TimeoutError) as error:
                 reason = "interrupted"
                 upstream_error = str(error)
@@ -406,11 +438,19 @@ class RequestHandler(BaseHTTPRequestHandler):
             try:
                 with closing(AiStore(self.server.ai_db_path)) as store:
                     previous = info["previous"]
+                    replace = info.get("replace")
                     if not content and reason == "stop":
                         upstream_error = "模型未返回正文，请重试。"
                     if previous:
                         if content:
                             store.append_answer(conversation_id, previous, content, reason, citations)
+                        elif reason == "length":
+                            upstream_error = "输出已达上限，未生成新正文，请提高模型输出上限。"
+                    elif replace is not None:
+                        if content:
+                            store.replace_message(replace.id, conversation_id, content,
+                                                  stopped=reason != "stop", finish_reason=reason,
+                                                  citations=citations)
                         elif reason == "length":
                             upstream_error = "输出已达上限，未生成新正文，请提高模型输出上限。"
                     elif content or reason == "length":

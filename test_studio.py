@@ -5,12 +5,13 @@ from pathlib import Path
 import studio
 from storage import ExpressionStore, parse_backup
 from ai import AiStore, UpstreamError
-from knowledge import KnowledgeTools, CitationLedger, parse_refs, render_reference_block
+import backup
+from knowledge import KnowledgeTools, CitationLedger, citation_matches, parse_refs, render_reference_block
 
 
 class StudioTest(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        self._tmp = tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         path = Path(tmp.name)
         self.store = ExpressionStore(path / "library")
@@ -172,3 +173,81 @@ class StudioTest(unittest.TestCase):
         snapshot = self.store.backup()
         self.store.restore(parse_backup(snapshot))
         self.assertEqual(rows, studio.states(self.store))
+
+    def test_citation_identity(self):
+        entry = self.store.entries()[0]
+        full = dict(id=entry.id, created_at=entry.created_at, day=entry.day, english=entry.english)
+        self.assertTrue(citation_matches(full, entry))
+        self.assertFalse(citation_matches(dict(full, created_at="2000-01-01T00:00:00+00:00"), entry))
+        self.assertTrue(citation_matches(dict(id=entry.id, day=entry.day, english=entry.english.lower()), entry))
+        self.assertFalse(citation_matches(dict(full, id=entry.id + 1), entry))
+        self.assertFalse(citation_matches(full, None))
+
+    def test_evidence_must_match_target(self):
+        self.assertTrue(studio._quote_supports_target("She kept me posted.", "I'll keep you posted."))
+        self.assertTrue(studio._quote_supports_target("I'll keep you posted.", "I'll keep you posted."))
+        self.assertFalse(studio._quote_supports_target("I'll keep you informed.", "I'll keep you posted."))
+        self.assertFalse(studio._quote_supports_target("I'll tell you later.", "I'll keep you posted."))
+
+        studio.migrate(self.db)
+        entry = self.store.entries()[0]
+        lesson = dict(
+            mode="recall", task="告知后续进展", reference=entry.english, clue="及时同步",
+            targets=[dict(id=str(entry.id), created=entry.created_at, english=entry.english)],
+        )
+        report = dict(
+            semantic="正确", natural="自然", errors=[],
+            evidence=[dict(use="正确使用", quote="I'll keep you informed.")],
+        )
+        now = studio.current_timestamp()
+        with self.db:
+            self.db.execute(
+                "INSERT INTO practice VALUES(?,?,?,?,?,?,?,?)",
+                ("bad", now, studio.encode(lesson), 0, 0, now, "I'll keep you informed.", studio.encode(report)),
+            )
+        row = studio.states(self.store)[0]
+        # 旧报告即便写着「正确使用」，证据不支持目标时不计入掌握度
+        self.assertEqual((row["count"], row["level"], row["missed"]), (1, 1, 1))
+        report["evidence"] = [dict(use="正确使用", quote="She kept me posted.")]
+        with self.db:
+            self.db.execute(
+                "INSERT INTO practice VALUES(?,?,?,?,?,?,?,?)",
+                ("good", now, studio.encode(lesson), 0, 0, now, "She kept me posted.", studio.encode(report)),
+            )
+        row = studio.states(self.store)[0]
+        self.assertEqual((row["level"], row["recalls"]), (2, 1))
+
+    def test_full_backup_roundtrip(self):
+        studio.migrate(self.db)
+        self.record("recall")
+        cid = self.chat.create_conversation()
+        self.chat.add_message(cid, "user", "最近收藏了哪些？", refs=[{"kind": "recent", "days": 7}])
+        self.chat.add_message(
+            cid, "assistant", "你收藏了 I'll keep you posted.", citations=[{"id": 1, "english": "I'll keep you posted."}],
+            finish_reason="stop")
+        snapshot = backup.export_full(self.store, self.chat)
+        self.assertEqual((snapshot["format"], snapshot["version"]), ("Lumora", 2))
+        self.assertEqual(len(snapshot["practice"]), 1)
+        self.assertEqual(len(snapshot["messages"]), 2)
+
+        target_dir = Path(self._tmp.name) / "restored"
+        store2 = ExpressionStore(target_dir / "library")
+        self.addCleanup(store2.close)
+        chat2 = AiStore(target_dir / "chat")
+        self.addCleanup(chat2.close)
+        backup.restore_full(store2, chat2, snapshot)
+        self.assertEqual(store2.backup(), self.store.backup())
+        self.assertEqual(chat2.messages(cid), self.chat.messages(cid))
+        after = backup.export_full(store2, chat2)
+        self.assertEqual(after["practice"], snapshot["practice"])
+        self.assertEqual(after["conversations"], snapshot["conversations"])
+        self.assertEqual(studio.states(store2), studio.states(self.store))
+
+        before = store2.backup()
+        bad = dict(snapshot, messages=[dict(snapshot["messages"][0], conversation_id=999999)])
+        with self.assertRaises(ValueError):
+            backup.restore_full(store2, chat2, bad)
+        self.assertEqual(store2.backup(), before)
+        self.assertEqual(len(chat2.messages(cid)), 2)
+        with self.assertRaises(ValueError):
+            backup.parse_full(dict(snapshot, version=3))

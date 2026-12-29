@@ -115,7 +115,7 @@ class CitationLedger:
             return None
         self.used += cost
         row = {"n": len(self.entries) + 1, "id": entry.id,
-               "english": entry.english, "day": entry.day}
+               "english": entry.english, "day": entry.day, "created_at": entry.created_at}
         self.entries.append(row)
         self._by_id[entry.id] = row
         return row["n"]
@@ -128,6 +128,18 @@ class CitationLedger:
         numbers = {int(match) for match in re.findall(r"\[(\d{1,2})\]", text)}
         by_n = {row["n"]: row for row in self.entries}
         return [dict(by_n[n]) for n in sorted(numbers) if n in by_n]
+
+
+def citation_matches(citation, entry):
+    """核对引用是否仍指向同一条收藏：优先比对创建时间，旧数据退化为日期+英文。"""
+    if not isinstance(citation, dict) or entry is None:
+        return False
+    if str(citation.get("id")) != str(entry.id):
+        return False
+    if citation.get("created_at"):
+        return entry.created_at == citation["created_at"]
+    return (entry.day == citation.get("day")
+            and expression_key(entry.english) == expression_key(str(citation.get("english") or "")))
 
 
 class KnowledgeTools:

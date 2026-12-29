@@ -398,6 +398,7 @@ dialog :is(input, textarea) { width: 100%; min-width: 0; border: 1px solid #d8df
 #data p { color: var(--dim); font-size: 14px; margin: 10px 0 20px; }
 #data .quiet { border: 1px solid var(--line); font-size: 14px; color: var(--green); }
 #data .quiet:hover { background: var(--tint); }
+#data .data-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 #data h3:not(:first-child) { margin-top: 28px; }
 #about p { color: var(--dim); font-size: 14px; margin: 10px 0 16px; }
 #about #version-line { font-variant-numeric: tabular-nums; }
@@ -536,6 +537,8 @@ body[data-family=system] { --reading: system-ui, sans-serif; }
 .citations-label { color: var(--dim); font-size: 12px; }
 .citation { font-size: 13px; color: var(--green); background: var(--tint); border-radius: 8px; padding: 4px 9px; }
 .citation:hover { background: #d3e8da; }
+.citation.invalid { color: var(--dim); background: #edf1ee; border: 1px dashed #c5d2cc; text-decoration: line-through; cursor: not-allowed; }
+.citation.invalid:hover { background: #edf1ee; }
 .entry.flash { animation: entryflash 1.6s ease; border-radius: 10px; }
 @keyframes entryflash { 0%, 55% { background: #e7f3ea; } 100% { background: transparent; } }
 @media (max-width: 700px) {

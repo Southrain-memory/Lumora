@@ -489,14 +489,24 @@ backupFile.addEventListener("change", async () => {
     try {
         const content = await file.text();
         const snapshot = JSON.parse(content);
-        if (!["Lumora", "PhraseVault"].includes(snapshot?.format) || snapshot.version !== 1 || !Array.isArray(snapshot.expressions)) {
+        const full = snapshot?.format === "Lumora" && snapshot?.version === 2
+            && ["expressions", "practice", "conversations", "messages"].every(key => Array.isArray(snapshot[key]));
+        const legacy = ["Lumora", "PhraseVault"].includes(snapshot?.format)
+            && snapshot?.version === 1 && Array.isArray(snapshot?.expressions);
+        if (!full && !legacy) {
             throw new Error("请选择 Lumora 导出的 JSON 备份。");
         }
-        if (!window.confirm(`备份包含 ${snapshot.expressions.length} 条表达。确定替换当前全部收藏吗？`)) return;
+        const summary = full
+            ? `完整备份包含：${snapshot.expressions.length} 条收藏、${snapshot.practice.length} 条训练记录、`
+              + `${snapshot.conversations.length} 个对话、${snapshot.messages.length} 条消息。\n`
+              + "恢复将替换当前全部收藏、训练记录与对话，确定继续吗？"
+            : `收藏备份包含：${snapshot.expressions.length} 条收藏、0 条训练记录、0 个对话。\n`
+              + "此备份不含训练与聊天，恢复只替换收藏，确定继续吗？";
+        if (!window.confirm(summary)) return;
         await request("/api/restore", content);
         browse("");
         await reload();
-        notify("备份已恢复");
+        notify(full ? "完整备份已恢复" : "收藏备份已恢复");
     } catch (error) {
         notify(error instanceof SyntaxError ? "备份文件不是有效的 JSON。" : error.message);
     }

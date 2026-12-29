@@ -273,11 +273,16 @@
         </form>
             </section>
             <section id="data" hidden>
-                <h3>收藏数据</h3><p>JSON 备份仅包含收藏表达、释义和笔记。恢复时会替换全部收藏。</p>
-            <a class="quiet" data-icon="download" href="/api/backup" download>备份数据</a>
-            <button class="quiet" id="restore" data-icon="upload" type="button">恢复数据</button>
-            <input id="backup-file" type="file" accept=".json,application/json" hidden>
-                <h3>对话记录</h3><p>聊天记录单独保存在本机的 ai.sqlite3 中，收藏备份不包含对话。训练记录保存在 expressions.sqlite3 中，也不包含在 JSON 备份内。</p>
+                <h3>数据备份</h3>
+                <p>「完整备份」包含收藏表达、训练记录和全部对话，换机或整库迁移时使用；「仅收藏备份」只包含表达、释义和笔记。恢复前会显示备份内的各类记录数量。</p>
+                <div class="data-actions">
+                    <a class="quiet" data-icon="download" href="/api/backup/full" download>完整备份</a>
+                    <a class="quiet" data-icon="download" href="/api/backup" download>仅收藏备份</a>
+                    <button class="quiet" id="restore" data-icon="upload" type="button">恢复数据</button>
+                </div>
+                <input id="backup-file" type="file" accept=".json,application/json" hidden>
+                <h3>存储位置</h3>
+                <p>收藏与训练记录保存在 expressions.sqlite3 中；聊天记录单独保存在 ai.sqlite3 中。只恢复旧版收藏备份时，现有训练与聊天保持不变。</p>
             </section>
             <section id="about" hidden>
                 <h3>关于与更新</h3>

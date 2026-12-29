@@ -297,6 +297,70 @@ GRADE = """评估这一次英语练习。semantic只看是否传达意图，natu
 COACH = """区分语法错误、不地道搭配和可选拓展。含有明确固定搭配错误时natural判不自然，可改善仅用于正确但略生硬的句子。errors只列真问题，正确时返回空数组。不要无意义改写。
 feedback简明可操作，优先自然表达。extras给1条值得收藏的其他说法。不得杜撰收藏经历、评价发音、流利度或给考试分数。"""
 
+STOPWORDS = {
+    "a", "an", "the", "i", "i'm", "i'll", "i've", "i'd", "me", "my", "mine",
+    "you", "you're", "you'll", "you've", "you'd", "your", "yours", "we", "we're", "we'll", "we've",
+    "us", "our", "ours", "he", "he's", "him", "his", "she", "she's", "her", "hers",
+    "it", "it's", "its", "they", "they're", "them", "their", "theirs", "this", "that", "these", "those",
+    "am", "is", "are", "was", "were", "be", "been", "being", "have", "has", "had", "having",
+    "do", "does", "did", "doing", "will", "would", "shall", "should", "can", "could", "may", "might", "must",
+    "not", "no", "so", "very", "just", "really", "also", "too", "as", "if", "then", "than", "and", "or", "but",
+}
+
+IRREGULAR_VERBS = {
+    "am": "be", "is": "be", "are": "be", "was": "be", "were": "be", "been": "be",
+    "broke": "break", "broken": "break", "kept": "keep", "made": "make", "went": "go", "gone": "go",
+    "said": "say", "paid": "pay", "laid": "lay", "had": "have", "did": "do", "done": "do",
+    "got": "get", "gotten": "get", "gave": "give", "given": "give", "took": "take", "taken": "take",
+    "saw": "see", "seen": "see", "knew": "know", "known": "know", "thought": "think", "told": "tell",
+    "found": "find", "felt": "feel", "left": "leave", "heard": "hear", "held": "hold",
+    "brought": "bring", "bought": "buy", "caught": "catch", "taught": "teach", "understood": "understand",
+    "wrote": "write", "written": "write", "spoke": "speak", "spoken": "speak", "ran": "run",
+    "ate": "eat", "eaten": "eat", "fell": "fall", "fallen": "fall", "forgot": "forget", "forgotten": "forget",
+    "chose": "choose", "chosen": "choose", "drove": "drive", "driven": "drive", "wore": "wear", "worn": "wear",
+    "won": "win", "lost": "lose", "met": "meet", "sent": "send", "built": "build", "spent": "spend",
+    "slept": "sleep", "sat": "sit", "stood": "stand", "came": "come", "became": "become",
+}
+
+
+def _stem(word):
+    word = word.lower()
+    if word in IRREGULAR_VERBS:
+        word = IRREGULAR_VERBS[word]
+    if len(word) > 4 and word.endswith("ies"):
+        word = word[:-3] + "y"
+    elif len(word) > 4 and word.endswith("ing"):
+        word = word[:-3]
+    elif len(word) > 3 and word.endswith("ed"):
+        word = word[:-2]
+    elif len(word) > 3 and word.endswith("es"):
+        word = word[:-2]
+    elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        word = word[:-1]
+    if len(word) > 3 and word[-1] == word[-2]:
+        word = word[:-1]
+    if len(word) > 3 and word.endswith("e"):
+        word = word[:-1]
+    return word
+
+
+def _content_stems(text):
+    tokens = re.findall(r"[a-z]+(?:'[a-z]+)?", text.lower())
+    return [_stem(token) for token in tokens if token not in STOPWORDS]
+
+
+def _quote_supports_target(quote, target):
+    """判断引用片段是否真的对应目标表达或其合理屈折变形（不是同义替换）。"""
+    target_stems = list(dict.fromkeys(_content_stems(target)))
+    if not target_stems:
+        return True
+    quote_stems = set(_content_stems(quote))
+    matched = sum(1 for stem in target_stems if stem in quote_stems)
+    if len(target_stems) == 1:
+        return matched >= 1
+    needed = min(len(target_stems), max(2, (len(target_stems) + 1) // 2))
+    return matched >= needed
+
 
 def grade(lesson, answer, cancelled):
     material = {k: lesson[k] for k in ("mode", "task", "scene", "reference")}
@@ -335,6 +399,11 @@ def grade(lesson, answer, cancelled):
             not re.search("[a-zA-Z]", item["quote"]) or item["quote"].casefold() not in answer.casefold()
         ):
             raise UpstreamError("评价未引用你的实际作答，请重试。")
+    # 评分语义误判兜底：保留语义/自然评价，但「正确使用」必须对应目标语块或其合理变形。
+    for target, item in zip(material["targets"], result["evidence"]):
+        if item["use"] == "正确使用" and not _quote_supports_target(item["quote"], target):
+            item["use"] = "未使用"
+            item["quote"] = "无"
     return result
 
 
@@ -394,7 +463,9 @@ def states(store, today=None):
                 or expression_key(row["english"]) != expression_key(t["english"])
             ):
                 continue
-            if mode in FREE and e["use"] == "未使用":
+            supported = _quote_supports_target(e.get("quote", ""), t["english"])
+            if mode in FREE and (e["use"] == "未使用"
+                                 or (e["use"] == "正确使用" and not supported)):
                 continue
             row["count"] += 1
             row["last"] = item["completed"]
@@ -403,7 +474,7 @@ def states(store, today=None):
             correct = (
                 report["semantic"] == "正确" and report["natural"] == "自然" and not report["errors"]
             )
-            used = e["use"] == "正确使用"
+            used = e["use"] == "正确使用" and supported
             if mode == "contrast":
                 if report["semantic"] != "正确" or any(x["kind"] == "辨析" for x in report["errors"]):
                     row["confusion"] += 1
