@@ -16,4 +16,4 @@ services:
       LUMORA_ALLOWED_HOSTS: ""
       # 配置后网页端「设置 → 关于」会显示新版本与更新命令；留空则关闭更新检查
       LUMORA_UPDATE_REPO: "Southrain-memory/Lumora"
-      LUMORA_UPDATE_COMMAND: "docker compose pull && docker compose up -d"
+      LUMORA_UPDATE_COMMAND: "docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d"

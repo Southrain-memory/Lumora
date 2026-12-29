@@ -217,6 +217,20 @@ class StudioTest(unittest.TestCase):
         row = studio.states(self.store)[0]
         self.assertEqual((row["level"], row["recalls"]), (2, 1))
 
+    def test_docker_host_whitelist(self):
+        import web_app
+        hosts, origins = web_app.build_authorities("0.0.0.0", 18467, ("example.ts.net",))
+        for local in ("127.0.0.1:18467", "localhost:18467", "[::1]:18467", "0.0.0.0:18467", "example.ts.net"):
+            self.assertIn(local, hosts)
+        self.assertIn("http://127.0.0.1:18467", origins)
+        self.assertIn("http://localhost:18467", origins)
+        self.assertIn("https://example.ts.net", origins)
+        self.assertNotIn("evil.example.com:18467", hosts)
+        # 默认本地监听时不额外放行回环之外的名字
+        hosts, origins = web_app.build_authorities("127.0.0.1", 18467, ())
+        self.assertEqual(hosts, {"127.0.0.1:18467"})
+        self.assertEqual(origins, {"http://127.0.0.1:18467"})
+
     def test_full_backup_roundtrip(self):
         studio.migrate(self.db)
         self.record("recall")

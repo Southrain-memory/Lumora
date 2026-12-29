@@ -48,14 +48,15 @@ Lumora 由 Python 标准库后端、SQLite 与原生 JavaScript 前端构成，�
 
 ## 🚀 快速开始
 
-推荐用 Docker 运行，无需安装 Python 或配置依赖 🐳。复制 `deploy/docker-compose.yml` 与 `deploy/Dockerfile`，把 `image` 改为你的仓库路径，创建 `deploy/data` 目录后启动：
+安装 Docker 后，**一条命令**即可启动（无需克隆仓库、无需 Python、无需改任何文件）🐳：
 
 ```bash
-mkdir -p deploy/data
-docker compose -f deploy/docker-compose.yml up -d --build
+curl -fsSL https://raw.githubusercontent.com/Southrain-memory/Lumora/main/deploy/install.sh | bash
 ```
 
-打开 `http://127.0.0.1:18467/`，进入「设置 → 模型」填写你自己的 API Base URL、API Key 与 Model ID 即可启用 AI 功能 ✨；收藏与训练管理无需模型即可使用。数据与模型配置都落在 `deploy/data`（映射到容器 `/data`），重建容器不丢失 💾
+脚本会自动拉取 GHCR 镜像（支持 x86-64 与 arm64）、创建数据卷 `lumora-data`、启动容器并打印访问地址。**以后升级只需再次执行同一条命令**——它会拉取最新版镜像并重建容器，而数据保存在 `lumora-data` 卷里，收藏、训练与对话都不会丢失 💾
+
+打开 `http://127.0.0.1:18467/`，进入「设置 → 模型」填写你自己的 API Base URL、API Key 与 Model ID 即可启用 AI 功能 ✨；收藏与训练管理无需模型即可使用。若不想执行远程脚本，也可以克隆仓库后用 Docker Compose 部署：`docker compose -f deploy/docker-compose.yml up -d --build`，具体见[部署与更新](#部署与更新)。
 
 不用 Docker 时，只要 Python 3.10+，在项目目录运行 `python3 -B web_app.py` 即可，默认监听 `127.0.0.1:18467`。可按需设置 `LUMORA_HOST`、`LUMORA_PORT`、`LUMORA_DATA_DIR`、`LUMORA_CONFIG`、`LUMORA_ALLOWED_HOSTS` 等环境变量，详见[部署与更新](#部署与更新)。历史 PySide6 桌面版保留在 `app.py`，本机装有 PySide6 时可用 `./start.sh` 启动，但它不含 AI 与训练入口，完整功能以网页版为准 ⚠️
 
@@ -122,9 +123,9 @@ Lumora **没有账号系统**，任何能访问到页面的人都能读写同一
 | `LUMORA_CONFIG` | 模型配置文件路径 | 项目目录下 `ai_config.json` |
 | `LUMORA_ALLOWED_HOSTS` | 额外放行的对外 Host，逗号分隔 | 空（仅本机） |
 | `LUMORA_UPDATE_REPO` | 更新检查的 `owner/repo` | 空（关闭） |
-| `LUMORA_UPDATE_COMMAND` | 展示给部署者的更新命令 | `docker compose pull && docker compose up -d` |
+| `LUMORA_UPDATE_COMMAND` | 展示给部署者的更新命令 | `curl -fsSL https://raw.githubusercontent.com/Southrain-memory/Lumora/main/deploy/install.sh \| bash`（一键脚本部署）<br>Docker Compose 部署时为 `docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d` |
 
-推送 `v*` 标签时，`.github/workflows/release.yml` 会运行单测、构建 Docker 镜像推送到 GHCR 并创建 Release 🚀。部署者执行 `docker compose pull && docker compose up -d` 即完成更新；源码部署可执行 `./deploy/update.sh` 拉取并重启服务。配置 `LUMORA_UPDATE_REPO` 后，网页端「设置 → 关于」会只读检查 GitHub 最新 Release，发现新版本时显示版本号与可复制的更新命令；检查失败静默，留空即关闭。Linux 桌面开机自启可参考 `deploy/launch_web.sh.example` 与 `deploy/lumora.desktop.example` 🖥️
+推送 `v*` 标签时，`.github/workflows/release.yml` 会运行单测、构建 amd64 + arm64 多架构镜像推送到 GHCR 并创建 Release 🚀。一键脚本部署者执行快速开始里的同一条命令即完成升级；Docker Compose 部署者执行 `docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d`（本地构建改用 `--build`），源码部署可执行 `./deploy/update.sh` 拉取并重启服务。配置 `LUMORA_UPDATE_REPO` 后，网页端「设置 → 关于」会只读检查 GitHub 最新 Release，发现新版本时显示版本号与可复制的更新命令；检查失败静默，留空即关闭。Linux 桌面开机自启可参考 `deploy/launch_web.sh.example` 与 `deploy/lumora.desktop.example` 🖥️
 
 ## 📁 项目结构
 
@@ -137,14 +138,14 @@ backup.py           完整备份导出、严格校验与分库恢复（version 2
 storage.py          收藏库稳定层与 JSON 备份恢复
 app.py              历史 PySide6 桌面版（复用同一收藏库）
 web/                原生 JS / CSS 前端，无构建步骤
-deploy/             Dockerfile、docker-compose.yml、update.sh、桌面启动模板
+deploy/             install.sh 一键安装升级、Dockerfile、docker-compose.yml、update.sh、桌面启动模板
 docs/screenshots/   README 界面展示图
 .github/workflows/  打标签自动构建与发布
 ```
 
 ## 🧪 测试
 
-在项目目录运行 `python3 -m unittest -v`（或 `.venv/bin/python -m unittest -v`），测试使用临时 SQLite 文件，不碰真实数据 ✅。第四阶段可单独运行 `python3 -m unittest -v test_studio`；`python3 review_studio.py` 会向当前配置的模型发送五组固定审核样例并打印结果，不写入学习历史。语法检查：`python3 -m py_compile web_app.py ai.py studio.py knowledge.py storage.py`。
+在项目目录运行 `python3 -m unittest -v test_studio`（或 `.venv/bin/python -m unittest -v test_studio`），测试使用临时 SQLite 文件，不碰真实数据，无需安装任何第三方依赖 ✅。历史桌面版测试 `test_phrasevault.py` 需要 PySide6，仅用于 `app.py` 开发，普通用户不必运行；`python3 review_studio.py` 会向当前配置的模型发送五组固定审核样例并打印结果，不写入学习历史。语法检查：`python3 -m py_compile web_app.py ai.py backup.py studio.py knowledge.py storage.py`。
 
 ## 📄 许可
 

@@ -56,8 +56,8 @@ HOST = os.environ.get("LUMORA_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LUMORA_PORT", "18467"))
 # 代码版本标记：/health 会报告它。双击启动时若发现端口上是旧版本实例，
 # 新进程会自动请旧实例退出并接管端口，无需注销或手动重启。
-APP_BUILD = 45
-VERSION = "1.1.0"
+APP_BUILD = 47
+VERSION = "1.2.0"
 # 远程访问白名单：默认仅放行本机入口，不内置任何个人域名（防 DNS 重绑定）。
 # 需要远程访问时用 LUMORA_ALLOWED_HOSTS（逗号分隔）显式声明对外域名；
 # Host/Origin 检查只放行本机与这些域名。
@@ -65,8 +65,29 @@ REMOTE_AUTHORITIES = tuple(h.strip().lower() for h in os.environ.get("LUMORA_ALL
 # 更新检查：仅在配置了 LUMORA_UPDATE_REPO（owner/repo）时启用，读取 GitHub
 # 最新 Release 并给出更新命令；默认关闭，不影响本机使用。
 UPDATE_REPO = os.environ.get("LUMORA_UPDATE_REPO", "").strip()
-UPDATE_COMMAND = os.environ.get("LUMORA_UPDATE_COMMAND", "docker compose pull && docker compose up -d")
+UPDATE_COMMAND = os.environ.get("LUMORA_UPDATE_COMMAND", "curl -fsSL https://raw.githubusercontent.com/Southrain-memory/Lumora/main/deploy/install.sh | bash")
 _update_cache = {"at": 0.0, "data": None}
+
+
+def build_authorities(host, port, remote_authorities=()):
+    """构造 Host/Origin 白名单。
+
+    监听通配地址（如 Docker 的 LUMORA_HOST=0.0.0.0）时，宿主机经回环访问，
+    浏览器的 Host/Origin 是 127.0.0.1 / localhost / [::1]，需一并放行；
+    外网域名仍只认 remote_authorities，防 DNS 重绑定不受影响。
+    """
+    authority = f"{host}:{port}"
+    allowed_hosts = {authority, *remote_authorities}
+    allowed_origins = {f"http://{authority}"}
+    if host in ("0.0.0.0", "::", ""):
+        for loopback in ("127.0.0.1", "localhost", "[::1]"):
+            local_authority = f"{loopback}:{port}"
+            allowed_hosts.add(local_authority)
+            allowed_origins.add(f"http://{local_authority}")
+    for remote in remote_authorities:
+        allowed_origins.add(f"https://{remote}")
+        allowed_origins.add(f"http://{remote}")
+    return allowed_hosts, allowed_origins
 
 
 class PhraseVaultServer(ThreadingHTTPServer):
@@ -81,11 +102,8 @@ class PhraseVaultServer(ThreadingHTTPServer):
         super().__init__((HOST, port), RequestHandler)
         self.authority = f"{HOST}:{self.server_port}"
         self.url = f"http://{self.authority}"
-        self.allowed_hosts = {self.authority, *REMOTE_AUTHORITIES}
-        self.allowed_origins = {self.url}
-        for authority in REMOTE_AUTHORITIES:
-            self.allowed_origins.add(f"https://{authority}")
-            self.allowed_origins.add(f"http://{authority}")
+        self.allowed_hosts, self.allowed_origins = build_authorities(
+            HOST, self.server_port, REMOTE_AUTHORITIES)
 
 
 class RequestHandler(BaseHTTPRequestHandler):
