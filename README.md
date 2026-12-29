@@ -48,7 +48,19 @@ Lumora 由 Python 标准库后端、SQLite 与原生 JavaScript 前端构成，�
 
 ## 🚀 快速开始
 
-安装 Docker 后，**一条命令**即可启动（无需克隆仓库、无需 Python、无需改任何文件）🐳：
+Lumora 以 Docker 镜像分发，部署本身只需**一条命令**；唯一前提是机器上已安装并启动 Docker（装一次即可，之后无需再管）🐳
+
+**第 1 步 · 安装 Docker**（已安装可跳过）
+
+- 🪟 Windows / 🍎 macOS：下载安装 [Docker Desktop](https://www.docker.com/products/docker-desktop/)，装完打开应用即可（默认开机自启）。
+- 🐧 Linux：执行官方一键脚本，并把当前用户加入 `docker` 组以免每次加 `sudo`：
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER   # 重新登录后生效
+```
+
+**第 2 步 · 一条命令启动 Lumora**（无需克隆仓库、无需 Python、无需改任何文件，任意目录执行）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Southrain-memory/Lumora/main/deploy/install.sh | bash
