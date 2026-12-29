@@ -1,0 +1,252 @@
+QWidget {
+    color: #202b40;
+}
+
+QWidget#root, QWidget#listContent, QScrollArea {
+    background: #f8f9fc;
+}
+
+QFrame#sidebar {
+    background: #f0f3f9;
+    border-right: 1px solid #dfe5ef;
+}
+
+QFrame#toolbar {
+    background: #ffffff;
+    border-bottom: 1px solid #e3e8f1;
+}
+
+QPushButton#primary {
+    background: #2958c7;
+    color: #ffffff;
+    border-radius: 8px;
+}
+
+QLabel#brand {
+    color: #18253e;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel#sidebarLabel {
+    color: #596781;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+QFrame#rule {
+    background: #e0e6ef;
+}
+
+QTreeWidget {
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 13px;
+}
+
+QTreeWidget::item {
+    height: 31px;
+    padding-left: 5px;
+    border-radius: 5px;
+    color: #45546f;
+}
+
+QTreeWidget::item:hover {
+    background: #e8edf7;
+}
+
+QTreeWidget::item:selected {
+    background: #e0e9fc;
+    color: #224da9;
+}
+
+QPushButton, QToolButton {
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 13px;
+    padding: 6px 8px;
+}
+
+QPushButton:focus, QToolButton:focus {
+    border-color: #8fa8df;
+}
+
+QPushButton#allEntries {
+    color: #415371;
+    padding: 9px 10px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QPushButton#allEntries:hover, QPushButton#quiet:hover, QToolButton:hover {
+    background: #e8edf7;
+}
+
+QPushButton#allEntries:checked {
+    background: #e0e9fc;
+    color: #224da9;
+}
+
+QPushButton#quiet {
+    color: #51617d;
+    padding: 7px 5px;
+}
+
+QPushButton#primary {
+    padding: 8px 14px;
+    min-height: 22px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QPushButton#primary:hover {
+    background: #234fb6;
+}
+
+QPushButton#primary:pressed {
+    background: #1c439f;
+}
+
+QPushButton#primary:disabled {
+    color: #f1f3f8;
+    background: #9aaac9;
+}
+
+QLineEdit, QPlainTextEdit {
+    background: #ffffff;
+    border: 1px solid #dce3ef;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+    selection-background-color: #dce8ff;
+    selection-color: #143b88;
+}
+
+QLineEdit#search {
+    background: #f5f7fb;
+    min-height: 22px;
+}
+
+QLineEdit:focus, QPlainTextEdit:focus {
+    border-color: #7294e0;
+    background: #ffffff;
+}
+
+QLabel#heading {
+    color: #18253e;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+QLabel#count, QLabel#subtle {
+    color: #596781;
+    font-size: 13px;
+}
+
+QLabel#count {
+    padding-bottom: 3px;
+}
+
+QLabel#feedback {
+    color: #2856b7;
+    font-size: 13px;
+}
+
+QLabel#groupDate {
+    color: #51617b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QFrame#expressionCard {
+    background: #ffffff;
+    border: 1px solid #e1e7f1;
+    border-radius: 10px;
+}
+
+QLabel#expressionEnglish {
+    color: #192741;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+QLabel#expressionMeaning {
+    color: #3a4863;
+    font-size: 14px;
+}
+
+QLabel#expressionUsage {
+    color: #596781;
+    font-size: 13px;
+}
+
+QToolButton#copy, QToolButton#edit, QToolButton#delete {
+    padding: 5px;
+}
+
+QToolButton#delete:hover {
+    background: #faedf0;
+}
+
+QLabel#emptyMark {
+    background: #e8effe;
+    border-radius: 15px;
+}
+
+QLabel#emptyTitle {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+QDialog {
+    background: #f8f9fc;
+}
+
+QLabel#dialogTitle {
+    color: #18253e;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+QLabel#fieldLabel {
+    color: #41516e;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QDialogButtonBox QPushButton {
+    min-width: 58px;
+    min-height: 22px;
+}
+
+QPushButton#secondary, QMessageBox QPushButton {
+    background: #ffffff;
+    border: 1px solid #dce3ef;
+}
+
+QPushButton#secondary:hover, QMessageBox QPushButton:hover {
+    background: #e8edf7;
+}
+
+QScrollBar:vertical {
+    background: transparent;
+    width: 9px;
+    margin: 3px 1px;
+}
+
+QScrollBar::handle:vertical {
+    background: #ccd6e7;
+    border-radius: 3px;
+    min-height: 25px;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: none;
+}

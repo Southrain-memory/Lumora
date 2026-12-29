@@ -1,0 +1,19 @@
+services:
+  lumora:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    # GHCR 镜像名须全小写，与 .github/workflows/release.yml 推送的保持一致
+    image: ghcr.io/southrain-memory/lumora:latest
+    container_name: lumora
+    restart: unless-stopped
+    ports:
+      - "18467:18467"
+    volumes:
+      - ./data:/data
+    environment:
+      # 反向代理对外域名时在这里追加，多个用逗号分隔；本机 127.0.0.1 始终放行
+      LUMORA_ALLOWED_HOSTS: ""
+      # 配置后网页端「设置 → 关于」会显示新版本与更新命令；留空则关闭更新检查
+      LUMORA_UPDATE_REPO: "Southrain-memory/Lumora"
+      LUMORA_UPDATE_COMMAND: "docker compose pull && docker compose up -d"

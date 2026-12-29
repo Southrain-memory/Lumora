@@ -1,0 +1,40 @@
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    padding: 20px;
+    background: radial-gradient(ellipse at 15% 5%,#dbeee8,transparent 55%), #f2f6f7;
+    color: #1d3735;
+    font: 15px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+header, main { max-width: 620px; margin: auto; text-align: center; }
+header a { color: #206453; }
+h1 { font-size: 24px; margin: 8px 0 0; }
+header p { margin: 3px 0 12px; color: #526865; }
+fieldset {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: fit-content;
+    margin: 0 auto 12px;
+    padding: 6px 14px 10px;
+    border: 1px solid #c9ddd6;
+    border-radius: 12px;
+    background: #ffffffab;
+}
+fieldset label { display: inline-flex; gap: 3px; cursor: pointer; }
+fieldset input { accent-color: #267762; }
+iframe {
+    display: block;
+    width: min(100%,var(--phone-width,390px));
+    height: clamp(350px,calc(100dvh - 205px),844px);
+    margin: 0 auto;
+    border: 0;
+    border-radius: 23px;
+    background: white;
+    box-shadow: 0 0 0 5px #274641, 0 11px 35px #27464132;
+}
+main:has([value="320"]:checked) { --phone-width: 320px; }
+main:has([value="360"]:checked) { --phone-width: 360px; }
+main:has([value="430"]:checked) { --phone-width: 430px; }

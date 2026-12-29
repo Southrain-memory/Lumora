@@ -1,0 +1,37 @@
+# 本机模型配置（含 API Key，切勿入库）
+ai_config.json
+# 运行数据（真实收藏、训练与对话）
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+page_visit.stamp
+# Python 缓存与虚拟环境
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+# 打包与构建产物
+dist/
+build/
+release/
+release-electron/
+*.deb
+*.rpm
+*.AppImage
+*.exe
+*.msi
+*.dmg
+*.apk
+*.ipa
+# 本机安装态启动器与内部交接文档（含本机路径/网络拓扑，不随开源仓库公开）
+launch_web.sh
+Lumora 网页版.desktop
+project_context.md
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+.env

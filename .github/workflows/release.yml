@@ -1,0 +1,49 @@
+# 推送 v* 标签时：构建 Docker 镜像推送到 GHCR，并创建 GitHub Release。
+# 发布者需在仓库 Settings → Actions → Workflow permissions 打开 packages: write。
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 语法检查与单测
+        run: |
+          python3 -m py_compile web_app.py ai.py studio.py knowledge.py storage.py
+          python3 -m unittest -v test_studio
+
+      - name: 登录 GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # GHCR 要求镜像名全小写，仓库名含大写时必须转小写，否则推送会失败
+      - name: 计算小写镜像名
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: 构建并推送镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.ref_name }}
+
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true

@@ -1,0 +1,14 @@
+.git
+.github
+__pycache__
+*.pyc
+.venv
+.ruff_cache
+previews
+ai_config.json
+*.sqlite3
+page_visit.stamp
+launch_web.sh
+Lumora 网页版.desktop
+project_context.md
+deploy/data

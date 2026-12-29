@@ -1,0 +1,16 @@
+{
+  "active": "default",
+  "profiles": {
+    "default": {
+      "name": "我的模型",
+      "base_url": "https://api.example.com/v1",
+      "api_key": "在这里填写你的 API Key",
+      "model": "模型 ID",
+      "temperature": 0.7,
+      "max_tokens": 8192,
+      "context_budget": 256000,
+      "request_timeout": 300,
+      "system_prompt": "你是 Lumora 内置的英语导师，帮助用户把地道英语从「见过」练到「会用」。"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Linux 桌面双击启动示例：按实际安装路径修改 PROJECT_DIR。
+# 安装时复制到部署机并赋予可执行权限，随后在 .desktop 文件中指向它。
+set -euo pipefail
+PROJECT_DIR="/opt/lumora"
+exec /usr/bin/systemd-run --user --quiet --collect -- \
+    /usr/bin/python3 -B "$PROJECT_DIR/web_app.py" \
+    --open --nonce=$RANDOM

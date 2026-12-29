@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Lumora</title>
+    <link rel="icon" type="image/png" href="/lumora-mark-48.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/lumora-mark-192.png">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/desktop.css">
+    <link rel="stylesheet" href="/mobile.css">
+    <link rel="stylesheet" href="/sidebar.css">
+    <link rel="stylesheet" href="/chat-controls.css">
+    <link rel="stylesheet" href="/chat-navigation.css">
+    <script src="/marked.min.js" defer></script>
+    <script src="/purify.min.js" defer></script>
+    <script src="/overlay-motion.js" defer></script>
+    <script src="/app.js" defer></script>
+    <script src="/ai.js" defer></script>
+    <script src="/chat-navigation.js" defer></script>
+    <script src="/studio.js" defer></script>
+    <script src="/glass.js" defer></script>
+    <script src="/mobile.js" defer></script>
+</head>
+<body>
+    <button id="sidebar-toggle" title="切换侧栏" aria-label="切换侧栏" aria-controls="sidebar" data-icon="panel"></button>
+    <button id="shade" aria-label="关闭侧栏" tabindex="-1"></button>
+    <aside class="sidebar" id="sidebar">
+        <div class="brand"><img class="brand-mark" src="/lumora-mark-192.png" alt="" width="36" height="36">Lumora</div>
+        <nav aria-label="侧栏导航">
+            <h2 class="nav-label workspace-label">工作区</h2>
+            <button data-icon="library" id="view-collection" class="all-button" type="button" aria-current="true">收藏表达</button>
+            <button data-icon="spark" id="view-ai" class="all-button" type="button">AI 学习</button>
+            <button data-icon="pen" id="view-studio" class="all-button">学习工作台</button>
+            <div id="collection-nav">
+                <h2 class="nav-label">收藏归档</h2>
+                <button data-icon="stack" id="all" class="date-button active-top" type="button" aria-current="true">全部表达</button>
+                <div id="dates" class="dates"></div>
+            </div>
+            <div id="ai-nav" hidden>
+                <button id="new-chat" data-icon="compose" class="date-button active-top">新建对话</button>
+                <h2 class="nav-label">历史对话</h2>
+                <div id="conversations" class="dates"></div>
+            </div>
+        </nav>
+        <footer class="sidebar-footer">
+            <button id="preferences" data-icon="settings">设置</button>
+            <a class="phone-preview-link quiet" href="/phone-preview" target="_blank" rel="noopener" data-icon="panel">手机预览</a>
+        </footer>
+    </aside>
+
+    <main>
+        <div id="collection-view">
+            <header class="toolbar">
+                <span class="library-toolbar-title">收藏</span>
+                <label class="search">
+                    <span class="search-icon" data-icon="search" aria-hidden="true"></span>
+                    <input id="search" type="search" aria-label="搜索全部表达" placeholder="搜索英文、中文或笔记"><kbd class="desktop-key" aria-hidden="true">Ctrl K</kbd>
+                </label>
+                <button class="primary" id="add" type="button"><span class="add-symbol" data-icon="add" aria-hidden="true"></span><span>新增表达</span></button>
+            </header>
+            <section class="collection" aria-labelledby="heading">
+                <div class="collection-header">
+                    <h1 id="heading">全部表达</h1>
+                    <span id="count" class="count"></span>
+                </div>
+                <div class="library-layout">
+                    <div id="list" class="entries"></div>
+                    <section id="entry-detail" aria-label="表达详情" hidden></section>
+                </div>
+            </section>
+        </div>
+
+        <div id="ai-view" hidden>
+            <header class="toolbar ai-toolbar">
+                <span id="chat-title" hidden></span>
+                <div class="chat-header-actions">
+                    <button id="header-new-chat" type="button" data-icon="compose" title="新建对话" aria-label="新建对话"></button>
+                    <button id="header-chat-menu" type="button" data-icon="more" title="当前对话操作" aria-label="当前对话操作" aria-controls="chat-menu" aria-expanded="false" disabled></button>
+                </div>
+            </header>
+            <section class="chat" aria-label="AI 学习对话">
+                <div id="chat-messages" class="chat-messages"></div>
+                <div id="chat-empty" class="empty">
+                    <span class="chat-emblem" data-icon="spark" aria-hidden="true"></span>
+                    <h2>今天，想学点什么？</h2>
+                    <p>问一句英文，或引用收藏继续学习。</p>
+                </div>
+                <form id="chat-form" class="chat-form">
+                    <button id="chat-latest" type="button" aria-label="跳到最新消息" title="跳到最新消息" hidden>
+                        <span class="latest-arrow" data-icon="down" aria-hidden="true"></span>
+                        <span class="latest-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                    </button>
+                    <button type="button" id="phone-chat-tools" aria-label="聊天工具" aria-controls="chat-tools" aria-expanded="false">+</button>
+                    <button type="button" id="phone-collapse" title="收起输入框" aria-label="收起输入框" data-icon="down"></button>
+                    <button type="button" id="phone-reply" data-icon="compose">继续提问</button>
+                    <textarea id="chat-input" rows="2" aria-label="向英语导师提问" placeholder="输入一句英文，或描述你想表达的意思…" ></textarea>
+                    <div id="ref-chips" class="ref-chips" hidden></div>
+                    <div class="chat-form-actions">
+                        <div id="chat-tools">
+                        <span class="key-hint">Shift + Enter 换行</span>
+                        <button type="button" id="knowledge-toggle" class="knowledge-toggle" aria-pressed="true" title="自动关联个人表达库" data-icon="link">知识关联</button>
+                        <div class="ref-picker">
+                            <button type="button" id="ref-choice" title="引用个人收藏">@ 收藏</button>
+                            <div id="ref-menu" class="ref-menu" hidden>
+                                <div class="ref-quick">
+                                    <button type="button" data-ref="today">今日收藏</button>
+                                    <button type="button" data-ref="recent">最近 7 天</button>
+                                    <button type="button" data-ref="all">全部表达库</button>
+                                </div>
+                                <div class="ref-dates">
+                                    <input type="date" id="ref-start" aria-label="起始日期">
+                                    <span>至</span>
+                                    <input type="date" id="ref-end" aria-label="结束日期">
+                                    <button type="button" id="ref-add-range">添加</button>
+                                </div>
+                                <input type="search" id="ref-query" placeholder="搜索表达，点击结果引用具体某条" aria-label="搜索要引用的表达">
+                                <div id="ref-results"></div>
+                            </div>
+                        </div>
+                        <div class="model-picker">
+                            <button type="button" id="model-choice" title="选择模型"><span id="model-icon" class="model-icon"></span><span id="ai-model">未配置模型</span><span data-icon="down"></span></button>
+                            <div id="model-menu" class="model-menu" hidden></div>
+                        </div>
+                        <button type="button" id="context-ring" title="上下文用量"><svg viewBox="0 0 24 24" aria-hidden="true"><circle id="ring-track" cx="12" cy="12" r="9"></circle><circle id="ring-progress" cx="12" cy="12" r="9"></circle></svg></button>
+                        </div>
+                        <button class="primary" id="chat-send" data-icon="send" aria-label="发送" title="发送 (Enter)" type="submit"><span>发送</span></button>
+                        <button id="chat-stop" data-icon="stop" type="button" title="停止生成" aria-label="停止生成" hidden></button>
+                    </div>
+                </form>
+                <div class="suggestions" aria-label="示例问题">
+                    <button data-icon="quote" data-prompt="“It slipped my mind.” 是什么意思？请结合日常场景举两个例子。"><strong>理解表达</strong><span>It slipped my mind. 怎么用？</span></button>
+                    <button data-icon="talk" data-prompt="朋友约我周末出去，我想说「到时候再看吧」，用英语怎么说比较自然？"><strong>地道口语</strong><span>“到时候再看吧”怎么说？</span></button>
+                    <button data-icon="pen" data-prompt="请帮我把这句话改得更自然，并解释修改的原因：I very like this idea."><strong>润色句子</strong><span>I very like this idea.</span></button>
+                </div>
+            </section>
+            <div id="chat-scroll-position" aria-hidden="true"><span></span></div>
+            <button id="timeline-scrim" type="button" aria-label="关闭对话定位" tabindex="-1"></button>
+            <div id="chat-timeline" hidden>
+                <nav id="timeline-marks" aria-label="当前对话的提问"></nav>
+                <section id="timeline-preview" aria-label="对话摘要" hidden>
+                    <p id="timeline-position"></p>
+                    <strong id="timeline-question"></strong>
+                    <p id="timeline-answer"></p>
+                    <button id="timeline-jump" type="button" class="secondary">跳到此处 <span aria-hidden="true">↗</span></button>
+                </section>
+            </div>
+        </div>
+        <div id="studio-view" hidden>
+            <header class="toolbar ai-toolbar"><h1 class="ai-title">Learning Studio</h1>
+                <button id="studio-home" hidden>返回工作台</button>
+            </header>
+            <section class="studio">
+                <div id="setup">
+                    <div class="studio-title"><h2>今天想练什么？</h2><button id="history-open" data-icon="stack">训练历史</button></div>
+                    <div id="recommend" class="bar"></div>
+                    <div class="studio-layout">
+                        <div id="modes"></div>
+                        <div class="studio-controls">
+                            <div class="selectors">
+                                <label>训练范围<select id="scope">
+                                    <option value="recommended">系统推荐</option><option value="all">全部收藏</option>
+                                    <option value="new">尚未练习</option><option value="weak">掌握较低 · Lv.1–2</option>
+                                    <option value="today">今日收藏</option>
+                                    <option value="recent">最近七天</option><option value="range">指定日期</option>
+                                    <option value="manual">手动选择</option>
+                                </select></label>
+                                <label>适用场景<select id="scene">
+                                    <option>日常生活</option><option>校园学习</option><option>科技</option><option>人工智能</option>
+                                    <option>学术交流</option><option>职业发展</option><option>雅思口语</option>
+                                </select></label>
+                                <label>题目数量<input type="number" min="1" max="20" id="quantity" value="3"></label>
+                            </div>
+                            <label id="guidance-kind" hidden>提示方式
+                                <select id="guidance"><option value="free">无提示 · 自主表达</option><option value="guided">有提示 · 展示可用语块</option></select>
+                            </label>
+                            <label id="contrast-kind" hidden>辨析题型
+                                <select id="format"><option value="choice">语境选择</option><option value="compare">对比分析</option><option value="open">开放辨析</option></select>
+                            </label>
+                            <div id="period" class="bar" hidden><input type="date" id="from-day" aria-label="起始日期">至<input type="date" id="to-day" aria-label="结束日期"></div>
+                            <div id="manual" hidden><input type="search" id="pick-search" placeholder="搜索英文或释义"><div id="picks"></div></div>
+                            <div class="bar"><span id="eligible"></span><button class="primary" id="begin">开始训练</button></div>
+                        </div>
+                    </div>
+                    <details id="progress"><summary>表达掌握情况</summary><div id="progress-list"></div></details>
+                </div>
+                <div id="exercise" hidden></div>
+                <div class="bar" id="waiting" hidden><span role="status"></span><button id="cancel-practice">取消</button></div>
+                <div class="bar" id="practice-error" hidden><span role="alert"></span><button id="retry-practice" class="secondary">重试</button></div>
+            </section>
+        </div>
+        <div id="settings-view" hidden>
+            <header class="toolbar settings-toolbar"><h1>设置</h1></header>
+            <div id="phone-settings-content"></div>
+        </div>
+    </main>
+
+    <nav id="mobile-nav" aria-label="主要导航">
+        <span class="tab-lens" aria-hidden="true"></span>
+        <button type="button" data-mobile-view="collection" aria-current="page" data-icon="library">收藏</button>
+        <button type="button" data-mobile-view="ai" data-icon="spark">AI 学习</button>
+        <button type="button" data-mobile-view="studio" data-icon="pen">训练</button>
+        <button type="button" id="mobile-settings" data-icon="settings">设置</button>
+    </nav>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div id="chat-menu" popover="manual">
+        <button id="rename-chat" data-icon="pen">重命名</button>
+        <button id="delete-chat" data-icon="trash">删除对话</button>
+    </div>
+    <dialog id="chat-edit" aria-labelledby="edit-label">
+        <form id="chat-edit-form">
+            <h2 id="edit-label"></h2>
+            <input id="new-title" aria-label="对话标题" maxlength="80" required>
+            <p id="delete-detail"></p>
+            <div id="edit-error" class="form-error" role="alert"></div>
+            <div class="dialog-actions">
+                <button type="button" class="secondary" id="edit-cancel">取消</button>
+                <button class="primary" id="edit-confirm">确定</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="preferences-panel" aria-labelledby="preferences-title">
+        <header><h2 id="preferences-title">设置</h2><button id="close-preferences" class="icon-only" data-icon="close" aria-label="关闭设置"></button></header>
+        <div class="settings-layout">
+            <nav aria-label="设置分类">
+                <button data-panel="reading" data-icon="type" aria-current="true">外观</button>
+                <button data-panel="models" data-icon="model">模型</button>
+                <button data-panel="data" data-icon="stack">数据</button>
+                <button data-panel="about" data-icon="refresh">关于</button>
+            </nav>
+            <section id="reading">
+                <h3>阅读外观</h3>
+                <label>正文字体<select id="family"><option value="sans">现代黑体</option><option value="serif">经典衬线</option><option value="system">系统字体</option></select></label>
+                <label>字号<input type="range" id="size" min="14" max="24" value="16"><output id="size-value"></output></label>
+                <label>行距<input type="range" id="leading" min="1.4" max="2.2" step="0.1" value="1.8"><output id="leading-value"></output></label>
+                <div id="sample">One step at a time.<br>一步一步，慢慢来。</div>
+                <button id="reset-style" class="secondary">恢复默认</button>
+                <div class="phone-navigation-settings">
+                    <h3>底部导航</h3>
+                    <label class="phone-setting-toggle">
+                        <span><strong>滚动时自动隐藏</strong><small id="auto-hide-help">往下浏览时收起，向上滚动时显示。</small></span>
+                        <input id="auto-hide-tabs" type="checkbox" role="switch" aria-describedby="auto-hide-help" checked>
+                    </label>
+                </div>
+            </section>
+            <section id="models" hidden>
+                <div class="profile-heading">
+                    <h3>模型连接</h3>
+                    <button id="add-profile" class="secondary">＋ 添加模型</button>
+                </div>
+                <div id="profile-list"></div>
+                <div id="profile-error" class="form-error" role="alert"></div>
+        <form id="settings-form" hidden>
+            <h3 id="ai-settings-title">编辑模型</h3>
+            <label>显示名称<input name="name" placeholder="可选，例如 本地英语导师" maxlength="60"></label>
+            <label>API Base URL<input name="base_url" required placeholder="https://example.com/v1" autocomplete="off"></label>
+            <label>API Key<span id="api-key-hint" class="hint"></span><input name="api_key" type="password" placeholder="留空表示保持不变" autocomplete="off"></label>
+            <label>Model ID<input name="model" required placeholder="模型名称" autocomplete="off"></label>
+            <div class="settings-row">
+                <label>Temperature<input name="temperature" type="number" min="0" max="2" step="0.1"></label>
+                <label>最大输出 Tokens<input name="max_tokens" type="number" min="1" max="32000" step="1"></label>
+            </div>
+            <label>System Prompt<textarea name="system_prompt" rows="6"></textarea></label>
+            <div id="settings-error" class="form-error" role="alert"></div>
+            <div class="dialog-actions">
+                <button type="button" id="test-model" class="secondary">测试连接</button>
+                <button type="button" id="settings-cancel" class="secondary">取消</button>
+                <button type="submit" class="primary" id="settings-save">保存并使用</button>
+            </div>
+        </form>
+            </section>
+            <section id="data" hidden>
+                <h3>收藏数据</h3><p>JSON 备份仅包含收藏表达、释义和笔记。恢复时会替换全部收藏。</p>
+            <a class="quiet" data-icon="download" href="/api/backup" download>备份数据</a>
+            <button class="quiet" id="restore" data-icon="upload" type="button">恢复数据</button>
+            <input id="backup-file" type="file" accept=".json,application/json" hidden>
+                <h3>对话记录</h3><p>聊天记录单独保存在本机的 ai.sqlite3 中，收藏备份不包含对话。训练记录保存在 expressions.sqlite3 中，也不包含在 JSON 备份内。</p>
+            </section>
+            <section id="about" hidden>
+                <h3>关于与更新</h3>
+                <p id="version-line">Lumora</p>
+                <button id="check-update" class="secondary" data-icon="refresh" type="button">检查更新</button>
+                <div id="update-info" hidden>
+                    <p id="update-status"></p>
+                    <a id="update-link" class="quiet" hidden target="_blank" rel="noopener">查看新版本说明</a>
+                    <div id="update-command-box" hidden>
+                        <p>在服务器命令行执行以下命令完成更新：</p>
+                        <div class="update-command-row">
+                            <code id="update-command"></code>
+                            <button id="copy-update-command" class="secondary" data-icon="copy" type="button">复制</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </dialog>
+    <div id="selection-tools" role="toolbar" aria-label="划词操作">
+        <button id="collect" title="自动整理后确认收藏">收藏</button>
+        <button id="manual-collect" aria-label="直接收藏，不调用 AI" title="直接收藏，不调用 AI" data-icon="compose"></button>
+        <button data-study="详解">详解</button>
+        <button data-study="拓展">拓展</button>
+        <button data-study="翻译">翻译</button>
+        <button id="copy-selection">复制</button>
+    </div>
+    <dialog id="extraction" aria-labelledby="extraction-title">
+        <header><h2 id="extraction-title">提取表达</h2><button id="close-extraction" class="icon-only" data-icon="close" aria-label="关闭"></button></header>
+        <p id="batch-status" role="status"></p>
+        <div id="candidates"></div>
+        <footer>
+            <label><input type="checkbox" id="choose-all"> 全选</label>
+            <button id="retry-extract" class="secondary" hidden>重试</button>
+            <button id="save-batch" class="primary">收藏所选</button>
+        </footer>
+    </dialog>
+    <dialog id="editor" aria-labelledby="editor-title">
+        <form id="expression-form">
+            <h2 id="editor-title">新增表达</h2>
+            <label>英文表达<textarea name="english" rows="3" required autofocus></textarea></label>
+            <label>中文释义<input name="meaning" placeholder="可选"></label>
+            <label>用法笔记<textarea name="usage" rows="3" placeholder="可选，可填写使用场景或例句"></textarea></label>
+            <div id="assist-status" role="status"></div>
+            <div id="timestamps" class="timestamps"></div>
+            <p id="form-error" class="form-error" role="alert"></p>
+            <div class="dialog-actions">
+                <button type="button" id="cancel" class="secondary">取消</button>
+                <button type="submit" class="primary" id="save">保存</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>

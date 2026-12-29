@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lumora 网页版
+Comment=在默认浏览器打开 Lumora 英语表达收藏
+Exec=/opt/lumora/launch_web.sh
+TryExec=/opt/lumora/launch_web.sh
+Icon=/opt/lumora/web/lumora-mark-192.png
+Terminal=false
+StartupNotify=false
+Categories=Education;Languages;

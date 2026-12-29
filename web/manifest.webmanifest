@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Lumora",
+  "short_name": "Lumora",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f9fa",
+  "theme_color": "#f6f9fa",
+  "icons": [
+    {
+      "src": "/lumora-mark-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/lumora-mark-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
