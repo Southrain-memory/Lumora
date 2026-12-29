@@ -74,8 +74,70 @@ setSidebar(!narrow.matches);
 requestAnimationFrame(() => {
     requestAnimationFrame(() => document.body.classList.add("sidebar-ready"));
 });
-narrow.addEventListener("change", () => setSidebar(!narrow.matches));
+narrow.addEventListener("change", () => {
+    setSidebar(!narrow.matches);
+    if (narrow.matches) document.documentElement.style.removeProperty("--side");
+    else applySideWidth(localStorage.getItem("phrasevault.side-width"));
+});
 byId("sidebar-toggle").onclick = () => setSidebar(document.body.classList.contains("collapsed"));
+
+// 桌面端侧栏宽度可拖拽调整，范围 200–420px，记忆在 localStorage。
+const SIDE_MIN = 200;
+const SIDE_MAX = 420;
+const SIDE_DEFAULT = 246;
+const resizer = byId("sidebar-resizer");
+
+function applySideWidth(value) {
+    if (value !== null && value !== undefined && value !== "") {
+        const width = Math.round(Number(String(value).replace(/px$/, "")));
+        if (Number.isFinite(width)) {
+            const clamped = Math.min(SIDE_MAX, Math.max(SIDE_MIN, width));
+            document.documentElement.style.setProperty("--side", clamped + "px");
+        }
+    }
+    const current = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--side"));
+    resizer.setAttribute("aria-valuenow", String(Math.round(current) || SIDE_DEFAULT));
+}
+
+if (!narrow.matches) applySideWidth(localStorage.getItem("phrasevault.side-width"));
+
+resizer.addEventListener("pointerdown", (event) => {
+    if (narrow.matches || event.button !== 0) return;
+    event.preventDefault();
+    resizer.setPointerCapture(event.pointerId);
+    document.body.classList.add("resizing");
+    const startX = event.clientX;
+    const startWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--side")) || SIDE_DEFAULT;
+    const onMove = (move) => {
+        const next = Math.min(SIDE_MAX, Math.max(SIDE_MIN, Math.round(startWidth + move.clientX - startX)));
+        document.documentElement.style.setProperty("--side", next + "px");
+        resizer.setAttribute("aria-valuenow", String(next));
+    };
+    const onUp = () => {
+        document.body.classList.remove("resizing");
+        resizer.removeEventListener("pointermove", onMove);
+        resizer.removeEventListener("pointerup", onUp);
+        resizer.removeEventListener("pointercancel", onUp);
+        localStorage.setItem("phrasevault.side-width",
+            getComputedStyle(document.documentElement).getPropertyValue("--side").trim());
+    };
+    resizer.addEventListener("pointermove", onMove);
+    resizer.addEventListener("pointerup", onUp);
+    resizer.addEventListener("pointercancel", onUp);
+});
+resizer.addEventListener("dblclick", () => {
+    localStorage.removeItem("phrasevault.side-width");
+    applySideWidth(SIDE_DEFAULT);
+});
+resizer.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home"].includes(event.key)) return;
+    event.preventDefault();
+    const current = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--side")) || SIDE_DEFAULT;
+    const next = event.key === "Home" ? SIDE_DEFAULT
+        : Math.min(SIDE_MAX, Math.max(SIDE_MIN, current + (event.key === "ArrowRight" ? 16 : -16)));
+    applySideWidth(next);
+    localStorage.setItem("phrasevault.side-width", next + "px");
+});
 byId("shade").onclick = () => setSidebar(false);
 byId("sidebar").addEventListener("click", (event) => {
     if (narrow.matches && event.target.closest("button:not(.more), a")) setSidebar(false);

@@ -93,6 +93,10 @@ body {
 .collapsed main { margin: 0; }
 .collapsed #sidebar-toggle { left: 14px; }
 .collapsed .toolbar { padding-left: 62px; }
+#sidebar-resizer { display: none; }
+body.resizing .sidebar, body.resizing main, body.resizing #sidebar-toggle, body.resizing .toolbar {
+    transition: none !important;
+}
 .sidebar nav { margin-top: 32px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .sidebar nav button { width: 100%; justify-content: flex-start; min-height: 40px; gap: 12px; margin: 1px 0; }
 .all-button { font-size: 15px; font-weight: 500; }

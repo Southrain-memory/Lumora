@@ -43,6 +43,37 @@
     #sidebar-toggle { top: 31px; left: calc(var(--side) - 41px); }
     .brand { font-size: 18px; }
     .brand-mark { background: linear-gradient(145deg,#2d8a74,#195b50); box-shadow: inset 0 1px 0 #ffffff61, 0 3px 7px #1a51452d; }
+    #sidebar-resizer {
+        display: block;
+        position: absolute;
+        top: 14px;
+        bottom: 14px;
+        right: -7px;
+        width: 14px;
+        cursor: col-resize;
+        touch-action: none;
+        z-index: 6;
+        border-radius: 7px;
+    }
+    #sidebar-resizer::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 2px;
+        height: 34px;
+        transform: translate(-50%, -50%);
+        border-radius: 2px;
+        background: #17635426;
+        opacity: 0;
+        transition: opacity .15s, background .15s;
+    }
+    #sidebar-resizer:hover::after, #sidebar-resizer:focus-visible::after,
+    body.resizing #sidebar-resizer::after {
+        opacity: 1;
+        background: #17635480;
+    }
+    #sidebar-resizer:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
     .sidebar nav { margin-top: 28px; }
     .sidebar nav button { border-radius: 13px; min-height: 42px; }
     .sidebar .all-button[aria-current=true] {
