@@ -54,7 +54,7 @@ HOST = os.environ.get("LUMORA_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LUMORA_PORT", "18467"))
 # 代码版本标记：/health 会报告它。双击启动时若发现端口上是旧版本实例，
 # 新进程会自动请旧实例退出并接管端口，无需注销或手动重启。
-APP_BUILD = 43
+APP_BUILD = 44
 VERSION = "1.0.0"
 # 远程访问白名单：默认仅放行本机入口，不内置任何个人域名（防 DNS 重绑定）。
 # 需要远程访问时用 LUMORA_ALLOWED_HOSTS（逗号分隔）显式声明对外域名；

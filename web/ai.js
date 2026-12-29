@@ -414,9 +414,13 @@ function positionTools() {
     byId("collect").textContent = saved ? "已收藏" : "收藏";
     byId("collect").disabled = byId("manual-collect").disabled = saved;
     const above = first.top - tools.offsetHeight - 8;
-    const anchor = above > top ? first : last;
-    const y = above > top ? above : last.bottom + tools.offsetHeight + 8 < bottom
-        ? last.bottom + 8 : Math.max(4, top - tools.offsetHeight - 4);
+    const below = last.bottom + 8;
+    const aboveFits = above > top;
+    const belowFits = below + tools.offsetHeight < bottom;
+    // 手机端浏览器自带选区菜单默认在上方，工具条改放下方避免重合；桌面端维持优先上方
+    const useBelow = narrow.matches ? belowFits : !aboveFits && belowFits;
+    const anchor = useBelow ? last : (aboveFits ? first : last);
+    const y = useBelow ? below : (aboveFits ? above : Math.max(4, top - tools.offsetHeight - 4));
     tools.style.top = Math.min(y, innerHeight - tools.offsetHeight - 6) + "px";
     tools.style.left = Math.max(6, Math.min(innerWidth - tools.offsetWidth - 6,
         anchor.left + (anchor.width - tools.offsetWidth) / 2)) + "px";
