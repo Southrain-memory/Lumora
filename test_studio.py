@@ -58,6 +58,21 @@ class StudioTest(unittest.TestCase):
         self.assertEqual(len(ledger.validate_citations("[1] [9]")), 1)
         self.assertIn("error", tools.execute("delete", {}))
 
+    def test_detail_respects_budget(self):
+        note = "x" * 12000
+        self.store.save("a very long note", note, "")
+        entry = self.store.entries()[0]
+        tools = KnowledgeTools(self.store, CitationLedger(500))
+        result = tools.execute("get_expression_detail", {"id": entry.id})
+        self.assertIn("error", result)
+        self.assertNotIn("result", result)
+        self.assertNotIn(note, json.dumps(result, ensure_ascii=False))
+        # 预算充足时正常登记引用编号
+        tools = KnowledgeTools(self.store, CitationLedger(20000))
+        result = tools.execute("get_expression_detail", {"id": entry.id})
+        self.assertEqual(result["result"]["n"], 1)
+        self.assertEqual(result["result"]["meaning"], note)
+
     def record(self, mode, assisted=False, use="正确使用", confused=False):
         e = self.store.entries()[0]
         lesson = dict(
@@ -216,6 +231,29 @@ class StudioTest(unittest.TestCase):
             )
         row = studio.states(self.store)[0]
         self.assertEqual((row["level"], row["recalls"]), (2, 1))
+
+    def test_suggestions_vary_and_learn(self):
+        import random
+        import suggestions
+        from ai import AiStore
+        chat = AiStore(Path(self._tmp.name) / "chat2")
+        self.addCleanup(chat.close)
+        empty = suggestions.build_suggestions(self.store, chat, rng=random.Random(1))
+        self.assertEqual(len(empty), 3)
+        self.assertEqual(len({item["id"] for item in empty}), 3)
+        for item in empty:
+            self.assertEqual(set(item), {"id", "icon", "title", "preview", "prompt"})
+        # exclude 最近展示的 id 后给出不同组合
+        again = suggestions.build_suggestions(
+            self.store, chat, exclude=[item["id"] for item in empty], rng=random.Random(2))
+        self.assertFalse({item["id"] for item in empty} & {item["id"] for item in again})
+        # 收藏与提问偏好影响候选：写入高频主题词与真实收藏
+        for _ in range(6):
+            self.store.save(f"build trust {_}", "建立信任", "商务沟通场景")
+            chat.add_message(chat.create_conversation(), "user", "会议里怎么表达建立信任？")
+        learned = suggestions.build_suggestions(self.store, chat, rng=random.Random(3))
+        self.assertTrue(any("trust" in item["prompt"].lower() or "信任" in item["prompt"]
+                            or "主题" in item["title"] for item in learned))
 
     def test_docker_host_whitelist(self):
         import web_app

@@ -71,20 +71,55 @@ const QWEN_LOGO_DEFS = `
 </linearGradient>
 </defs>`;
 
+// 品牌徽标：本地内联 SVG（不访问外部图标站，兼容 CSP default-src 'self'）。
+// 除 Qwen 沿用官方六瓣结外，其余用品牌配色 + 首字母徽章，避免依赖第三方图标资源。
+function brandBadge(color, label) {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="${color}"/><text x="12" y="12" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="Inter,system-ui,sans-serif" font-size="10" font-weight="700">${label}</text></svg>`;
+}
+const FALLBACK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="#7d8883" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L22 8L12 13L2 8ZM2 12L12 17L22 12M2 16L12 21L22 16"/></svg>`;
+const MODEL_BRANDS = [
+    {match: /qwen|通义|dashscope/i},
+    {match: /deepseek|深度求索/i, icon: brandBadge("#4d6bfe", "DS")},
+    {match: /claude|anthropic/i, icon: brandBadge("#d97757", "C")},
+    {match: /gpt|chatgpt|openai|o1\b|o3\b|o4\b|azure/i, icon: brandBadge("#10a37f", "AI")},
+    {match: /gemini|gemma|google|vertex/i, icon: brandBadge("#4285f4", "G")},
+    {match: /glm|zhipu|智谱|bigmodel/i, icon: brandBadge("#3859ff", "GLM")},
+    {match: /kimi|moonshot|月之暗面/i, icon: brandBadge("#1f2937", "K")},
+    {match: /doubao|豆包|volcengine|火山/i, icon: brandBadge("#3370ff", "豆")},
+    {match: /ernie|文心|baidu/i, icon: brandBadge("#2932e1", "文")},
+    {match: /minimax|abab/i, icon: brandBadge("#ff5a36", "M")},
+    {match: /llama|meta/i, icon: brandBadge("#0668e1", "L")},
+    {match: /mistral/i, icon: brandBadge("#f97316", "M")},
+    {match: /grok|xai\b/i, icon: brandBadge("#111827", "X")},
+];
+const QWEN_BRAND = MODEL_BRANDS[0];
+
 let qLogoSeq = 0;
-function modelBrandIcon(modelId) {
-    if (!/qwen/i.test(modelId || "")) {
-        return `<svg viewBox="0 0 24 24" fill="none" stroke="#7d8883" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L22 8L12 13L2 8ZM2 12L12 17L22 12M2 16L12 21L22 16"/></svg>`;
-    }
+function qwenLogo() {
     const seq = qLogoSeq++;
     const paths = QWEN_LOGO_PATHS.replace(/qLOGO_(\d)/g, (_, n) => `qlogo${seq}_${n}`);
     const defs = QWEN_LOGO_DEFS.replace(/qLOGO_(\d)/g, (_, n) => `qlogo${seq}_${n}`);
     return `<svg viewBox="0 0 46 46" fill="none" aria-hidden="true">${paths}${defs}</svg>`;
 }
 
-function setModelLabel(modelId) {
-    byId("ai-model").textContent = modelId || "未配置模型";
-    byId("model-icon").innerHTML = modelId ? modelBrandIcon(modelId) : "";
+function modelBrandIcon(profile) {
+    const info = typeof profile === "string" ? {model: profile} : (profile || {});
+    // 优先级：模型 ID > 服务商地址 > 自定义名称，避免显示名盖过真实模型。
+    const signals = [info.model, info.base_url, info.name].filter(Boolean);
+    for (const signal of signals) {
+        for (const brand of MODEL_BRANDS) {
+            if (!brand.match.test(signal)) continue;
+            return brand === QWEN_BRAND ? qwenLogo() : brand.icon;
+        }
+    }
+    return FALLBACK_ICON;
+}
+
+function setModelLabel(profile) {
+    const info = typeof profile === "string" ? {model: profile} : (profile || {});
+    const label = info.name || info.model || "未配置模型";
+    byId("ai-model").textContent = label;
+    byId("model-icon").innerHTML = (info.model || info.base_url) ? modelBrandIcon(info) : "";
 }
 
 // 右下角圆环：显示当前对话已用上下文 / 窗口预算。
@@ -310,6 +345,7 @@ byId("new-chat").addEventListener("click", () => {
     for (const button of byId("conversations").querySelectorAll("[data-conversation]")) {
         button.setAttribute("aria-current", "false");
     }
+    loadSuggestions();
     chatInput.focus();
 });
 
@@ -1022,7 +1058,7 @@ function profileSubtitle(profile) {
 function displayProfiles(state) {
     profiles = state;
     const active = state.profiles.find(item => item.id === state.active);
-    setModelLabel(active.name || active.model);
+    setModelLabel(active);
     aiConfigured = Boolean(active.base_url && active.model);
     contextBudget = Number(active.context_budget) || 256000;
     updateContextRing();
@@ -1035,8 +1071,12 @@ function displayProfiles(state) {
         const choose = element("button", "", "profile-select");
         choose.setAttribute("aria-current", String(current));
         choose.title = current ? "当前模型" : "切换到此模型";
-        choose.append(element("strong", profileLabel(profile)),
+        const icon = element("span", "", "profile-icon");
+        icon.innerHTML = modelBrandIcon(profile);
+        const text = element("span", "", "profile-text");
+        text.append(element("strong", profileLabel(profile)),
             element("small", profileSubtitle(profile) || "点击编辑，填写连接信息"));
+        choose.append(icon, text);
         choose.onclick = () => {
             if (!profile.model) editProfile(profile);
             else if (!current) changeProfile("activate", profile.id);
@@ -1113,8 +1153,12 @@ function toggleModelMenu() {
         for (const profile of profiles.profiles) {
             if (!profile.model) continue;
             const item = element("button", "", "model-option");
-            item.append(element("span", profileLabel(profile), "conversation-title"),
+            const icon = element("span", "", "profile-icon");
+            icon.innerHTML = modelBrandIcon(profile);
+            const text = element("span", "", "profile-text");
+            text.append(element("span", profileLabel(profile), "conversation-title"),
                 element("span", profileSubtitle(profile), "model-window"));
+            item.append(icon, text);
             item.setAttribute("aria-current", String(profiles.active === profile.id));
             item.onclick = () => changeProfile("activate", profile.id);
             modelMenu.append(item);
@@ -1130,8 +1174,14 @@ function toggleModelMenu() {
                 const { models } = await request("/api/ai/models");
                 const alternatives = models.filter(entry => entry.id !== profiles.profiles.find(p => p.id === id)?.model);
                 discover.textContent = alternatives.length ? "选择后保存并切换" : "没有其他可用模型";
+                const baseUrl = profiles.profiles.find(p => p.id === id)?.base_url;
                 for (const entry of alternatives) {
-                    const item = element("button", entry.id, "model-option");
+                    const item = element("button", "", "model-option");
+                    const icon = element("span", "", "profile-icon");
+                    icon.innerHTML = modelBrandIcon({model: entry.id, base_url: baseUrl});
+                    const text = element("span", "", "profile-text");
+                    text.append(element("span", entry.id, "conversation-title"));
+                    item.append(icon, text);
                     item.onclick = () => changeProfile("discover", id, entry.id);
                     modelMenu.insertBefore(item, discover.nextSibling);
                 }
@@ -1169,12 +1219,48 @@ async function refreshContextBudget() {
     } catch { /* 预算取不到时保持现值 */ }
 }
 
-for (const suggestion of document.querySelectorAll("[data-prompt]")) {
-    suggestion.onclick = () => {
-        chatInput.setRangeText(suggestion.dataset.prompt, chatInput.selectionStart, chatInput.selectionEnd, "end");
+function bindSuggestion(button, prompt) {
+    button.onclick = () => {
+        chatInput.setRangeText(prompt, chatInput.selectionStart, chatInput.selectionEnd, "end");
         resizeComposer();
         chatInput.focus();
     };
+}
+
+for (const suggestion of document.querySelectorAll("[data-prompt]")) {
+    bindSuggestion(suggestion, suggestion.dataset.prompt);
+}
+
+// 空态推荐每次打开 AI 页或新建对话时重新拉取：后端按收藏与提问偏好加权并随机，
+// 前端记住最近展示过的 id 传给 exclude，避免连续重复。
+const SUGGESTION_KEY = "phrasevault.suggestions.recent";
+let recentSuggestions = [];
+try {
+    const saved = JSON.parse(localStorage.getItem(SUGGESTION_KEY) || "[]");
+    if (Array.isArray(saved)) recentSuggestions = saved;
+} catch { /* 忽略损坏的本地记录 */ }
+
+async function loadSuggestions() {
+    const box = document.querySelector(".suggestions");
+    if (!box) return;
+    try {
+        const data = await request("/api/ai/suggestions?exclude=" + encodeURIComponent(recentSuggestions.join(",")));
+        const items = data.suggestions || [];
+        if (!items.length) return;
+        box.replaceChildren();
+        for (const item of items) {
+            const button = element("button");
+            button.type = "button";
+            button.dataset.icon = item.icon;
+            button.append(element("strong", item.title));
+            button.append(element("span", item.preview));
+            addIcon(button, item.icon);
+            bindSuggestion(button, item.prompt);
+            box.append(button);
+        }
+        recentSuggestions = [...recentSuggestions, ...items.map(item => item.id)].slice(-9);
+        localStorage.setItem(SUGGESTION_KEY, JSON.stringify(recentSuggestions));
+    } catch { /* 网络异常时保留静态默认卡片 */ }
 }
 
 chatInput.addEventListener("keydown", (event) => {
@@ -1260,6 +1346,34 @@ narrow.addEventListener("change", () => {
 byId("preferences").onclick = () => showPreferences("reading");
 byId("close-preferences").onclick = () => overlayMotion.closeDialog(settingsDialog);
 byId("check-update").onclick = () => checkForUpdate();
+
+// 更新公告：版本变化时首次打开自动弹出，关闭后可在「关于」里再次查看。
+const NOTES_SEEN_KEY = "phrasevault.release-notes-seen";
+const notesDialog = byId("release-notes-dialog");
+const notesBody = byId("release-notes-body");
+
+async function showReleaseNotes() {
+    try {
+        const data = await request("/api/release-notes");
+        notesBody.innerHTML = renderMarkdown(data.notes || "_暂无更新说明_");
+        overlayMotion.openDialog(notesDialog);
+    } catch { /* 公告读取失败不打扰正常使用 */ }
+}
+
+byId("view-release-notes").onclick = () => showReleaseNotes();
+byId("close-release-notes").onclick = () => overlayMotion.closeDialog(notesDialog);
+byId("release-notes-ok").onclick = () => overlayMotion.closeDialog(notesDialog);
+
+async function maybeShowReleaseNotes() {
+    try {
+        const data = await request("/api/release-notes");
+        if (localStorage.getItem(NOTES_SEEN_KEY) === data.version) return;
+        notesBody.innerHTML = renderMarkdown(data.notes || "_暂无更新说明_");
+        localStorage.setItem(NOTES_SEEN_KEY, data.version);
+        overlayMotion.openDialog(notesDialog);
+    } catch { /* 公告读取失败不打扰正常使用 */ }
+}
+maybeShowReleaseNotes();
 byId("copy-update-command").onclick = async () => {
     const text = byId("update-command").textContent;
     try {
@@ -1333,6 +1447,7 @@ async function showView(view) {
     if (view === "studio") window.Lumora.openStudio();
     if (previous !== view) document.dispatchEvent(new CustomEvent("lumora:view-enter", {detail: view}));
     if (isAi) {
+        loadSuggestions();
         await loadConversations().catch((error) => notify(error.message));
         if (!aiConfigured) {
             try {
@@ -1346,6 +1461,14 @@ async function showView(view) {
 
 byId("view-collection").addEventListener("click", () => showView("collection"));
 byId("view-ai").addEventListener("click", () => showView("ai"));
+for (const button of document.querySelectorAll("#quick-nav button")) {
+    button.addEventListener("click", () => showView(button.dataset.view));
+}
+document.addEventListener("lumora:view-enter", event => {
+    for (const button of document.querySelectorAll("#quick-nav button")) {
+        button.setAttribute("aria-current", String(button.dataset.view === event.detail));
+    }
+});
 window.Lumora.showView = showView;
 window.Lumora.askCoach = async text => {
     if (generating || chatInput.value.trim() || activeRefs.length) {

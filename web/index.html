@@ -25,6 +25,11 @@
 </head>
 <body>
     <button id="sidebar-toggle" title="切换侧栏" aria-label="切换侧栏" aria-controls="sidebar" data-icon="panel"></button>
+    <nav id="quick-nav" aria-label="快捷切换视图">
+        <button type="button" data-view="collection" data-icon="library" title="收藏表达" aria-label="收藏表达" aria-current="true"></button>
+        <button type="button" data-view="ai" data-icon="spark" title="AI 学习" aria-label="AI 学习"></button>
+        <button type="button" data-view="studio" data-icon="pen" title="学习工作台" aria-label="学习工作台"></button>
+    </nav>
     <button id="shade" aria-label="关闭侧栏" tabindex="-1"></button>
     <aside class="sidebar" id="sidebar">
         <div class="brand"><img class="brand-mark" src="/lumora-mark-192.png" alt="" width="36" height="36">Lumora</div>
@@ -287,6 +292,7 @@
             <section id="about" hidden>
                 <h3>关于与更新</h3>
                 <p id="version-line">Lumora</p>
+                <button id="view-release-notes" class="secondary" data-icon="book" type="button">查看更新公告</button>
                 <button id="check-update" class="secondary" data-icon="refresh" type="button">检查更新</button>
                 <div id="update-info" hidden>
                     <p id="update-status"></p>
@@ -319,6 +325,11 @@
             <button id="retry-extract" class="secondary" hidden>重试</button>
             <button id="save-batch" class="primary">收藏所选</button>
         </footer>
+    </dialog>
+    <dialog id="release-notes-dialog" class="release-notes-dialog" aria-labelledby="release-notes-title">
+        <header><h2 id="release-notes-title">✨ 更新公告</h2><button id="close-release-notes" class="icon-only" data-icon="close" aria-label="关闭" type="button"></button></header>
+        <div id="release-notes-body" class="release-notes-body"></div>
+        <footer><button id="release-notes-ok" class="primary" type="button">知道了</button></footer>
     </dialog>
     <dialog id="editor" aria-labelledby="editor-title">
         <form id="expression-form">

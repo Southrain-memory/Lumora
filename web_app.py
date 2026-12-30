@@ -23,6 +23,7 @@ from ai import (selection_task, study_expressions, AiStore, ClientGone, Upstream
 from backup import export_full, restore_full
 from knowledge import citation_matches
 from storage import ExpressionStore, parse_backup
+from suggestions import build_suggestions
 
 
 ASSETS = Path(__file__).resolve().parent / "web"
@@ -56,8 +57,8 @@ HOST = os.environ.get("LUMORA_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LUMORA_PORT", "18467"))
 # 代码版本标记：/health 会报告它。双击启动时若发现端口上是旧版本实例，
 # 新进程会自动请旧实例退出并接管端口，无需注销或手动重启。
-APP_BUILD = 47
-VERSION = "1.2.0"
+APP_BUILD = 52
+VERSION = "1.3.0"
 # 远程访问白名单：默认仅放行本机入口，不内置任何个人域名（防 DNS 重绑定）。
 # 需要远程访问时用 LUMORA_ALLOWED_HOSTS（逗号分隔）显式声明对外域名；
 # Host/Origin 检查只放行本机与这些域名。
@@ -136,8 +137,23 @@ class RequestHandler(BaseHTTPRequestHandler):
             return
         if self.path == "/health":
             self.send_json({"app": "Lumora", "build": APP_BUILD, "version": VERSION})
+        elif self.path == "/api/release-notes":
+            notes_path = Path(__file__).resolve().parent / "RELEASE_NOTES.md"
+            try:
+                notes = notes_path.read_text("utf-8") if notes_path.exists() else ""
+            except OSError:
+                notes = ""
+            self.send_json({"version": VERSION, "notes": notes})
         elif self.path == "/api/update/check":
             self.send_json(check_update())
+        elif self.path.startswith("/api/ai/suggestions"):
+            exclude = [value for value in parse_qs(urlparse(self.path).query).get("exclude", [""])[0].split(",") if value][:30]
+            try:
+                with closing(ExpressionStore(self.server.db_path)) as store, \
+                        closing(AiStore(self.server.ai_db_path)) as chat:
+                    self.send_json({"suggestions": build_suggestions(store, chat, exclude=exclude)})
+            except sqlite3.Error as error:
+                self.send_json({"error": str(error)}, 500)
         elif self.path == "/api/ai/profiles":
             try:
                 self.send_json(public_profiles(read_profiles()))

@@ -239,6 +239,8 @@ class KnowledgeTools:
         if entry is None:
             return {"error": f"编号 {entry_id} 的收藏不存在。"}
         n = self.ledger.register(entry)
+        if n is None:
+            return {"error": "这条收藏内容超出本轮引用预算，无法完整读取；请调整引用预算或稍后再试。"}
         meaning, usage = entry.note_parts
         return {"result": {"n": n, "id": str(entry.id), "english": entry.english,
                            "meaning": meaning, "usage": usage, "day": entry.day,
