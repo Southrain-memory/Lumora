@@ -68,6 +68,10 @@ curl -fsSL https://raw.githubusercontent.com/Southrain-memory/Lumora/main/deploy
 
 脚本会自动拉取 GHCR 镜像（支持 x86-64 与 arm64）、创建数据卷 `lumora-data`、启动容器并打印访问地址。**以后升级只需再次执行同一条命令**——它会拉取最新版镜像并重建容器，而数据保存在 `lumora-data` 卷里，收藏、训练与对话都不会丢失 💾
 
+**服务会一直在后台运行，关掉浏览器不会停止它** ⚙️：浏览器只是客户端，真正提供服务的是独立的后端进程，数据也存在服务端 SQLite 中，关闭标签页或浏览器只断开连接，下次打开仍连到同一端口和同一份数据；空闲时只占一个监听端口与少量内存，不做后台轮询。`127.0.0.1` 是回环地址，只监听各自本机，每个用户都在自己的机器上运行一份独立实例，其他设备无法通过网络直接访问这个端口。
+
+按上面的步骤部署完即已具备开机自启，无需额外配置，这由两层机制共同保证：一键脚本用 `docker run -d --restart unless-stopped` 启动容器（`--restart unless-stopped` 表示只要 Docker 守护进程启动就会自动拉起该容器，除非你手动 `docker stop` 过它），而第 1 步安装的 Docker 默认已开启自身开机自启（Docker Desktop 默认随系统启动；Linux 官方脚本执行 `systemctl enable --now docker.service`）。因此开机后 Docker 先启动、再自动拉起容器，`127.0.0.1:18467` 随即就绪。需要知情的是三种不会自启的情况：手动执行过 `docker stop lumora` 后重启不会自动拉起（需 `docker start lumora` 或重跑安装命令）；安装 Docker 时用了 `--no-autostart` 或在 Docker Desktop 里关闭了开机自启；以及关机或断电期间服务本就不运行。可用 `docker ps` 或 `curl http://127.0.0.1:18467/health` 查看运行状态，用 `docker stop lumora` 停止、`docker start lumora` 启动。
+
 打开 `http://127.0.0.1:18467/`，进入「设置 → 模型」填写你自己的 API Base URL、API Key 与 Model ID 即可启用 AI 功能 ✨；收藏与训练管理无需模型即可使用。若不想执行远程脚本，也可以克隆仓库后用 Docker Compose 部署：`docker compose -f deploy/docker-compose.yml up -d --build`，具体见[部署与更新](#部署与更新)。
 
 不用 Docker 时，只要 Python 3.10+，在项目目录运行 `python3 -B web_app.py` 即可，默认监听 `127.0.0.1:18467`。可按需设置 `LUMORA_HOST`、`LUMORA_PORT`、`LUMORA_DATA_DIR`、`LUMORA_CONFIG`、`LUMORA_ALLOWED_HOSTS` 等环境变量，详见[部署与更新](#部署与更新)。历史 PySide6 桌面版保留在 `app.py`，本机装有 PySide6 时可用 `./start.sh` 启动，但它不含 AI 与训练入口，完整功能以网页版为准 ⚠️
