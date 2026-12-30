@@ -165,4 +165,4 @@ docs/screenshots/   README 界面展示图
 
 ## 📄 许可
 
-MIT License，详见 [LICENSE](LICENSE)。前端使用的 `marked.min.js` 与 `purify.min.js` 分别遵循各自上游的 MIT 许可 🤝
+MIT License，详见 [LICENSE](LICENSE)。前端使用的 `marked.min.js` 与 `purify.min.js`、模型品牌图标（[Lobe Icons](https://github.com/lobehub/lobe-icons)）分别遵循各自上游的 MIT 许可 🤝

@@ -97,15 +97,19 @@
     .collapsed :is(#collection-view, #ai-view, #studio-view) .toolbar {
         padding-left: 17px;
     }
-    .collapsed #sidebar-toggle {
-        top: 36px;
-        left: 20px;
-        background: var(--glass);
-        border: 1px solid #ffffffdc;
+    .collapsed :is(#sidebar-toggle, #quick-nav button) {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        color: #255c51;
+        border: 1px solid #d3e8df;
         border-radius: 12px;
-        box-shadow: 0 3px 12px #26444818, inset 0 1px 0 #fff;
+        background: var(--glass);
+        backdrop-filter: blur(16px);
+        box-shadow: inset 0 1px #fff, 0 2px 8px #284c421a;
+        transition: background .2s, color .2s, border-color .2s, box-shadow .2s, transform .2s;
     }
-    .collapsed #sidebar-toggle:hover { background: #fff; }
+    .collapsed #sidebar-toggle { top: 36px; left: 20px; }
     .collapsed #quick-nav {
         display: flex;
         flex-direction: column;
@@ -115,18 +119,23 @@
         top: 82px;
         z-index: 5;
     }
-    .collapsed #quick-nav button {
-        width: 34px;
-        height: 34px;
-        padding: 0;
-        color: var(--dim);
-        background: var(--glass);
-        border: 1px solid #ffffffdc;
-        border-radius: 12px;
-        box-shadow: 0 3px 12px #26444818, inset 0 1px 0 #fff;
+    .collapsed #quick-nav button[aria-current="true"] {
+        background: linear-gradient(145deg,#e6f6ef,#c3e4db);
+        color: #0f5142;
+        border-color: #a8d4c4;
     }
-    .collapsed #quick-nav button:hover { background: #fff; color: var(--green); }
-    .collapsed #quick-nav button[aria-current="true"] { background: #e6f2ed; color: var(--green); border-color: #bcd9cf; }
+    /* 与右上角按钮同一套光晕高亮反馈：鼠标跟随透镜 + 渐变绿底 + 上浮，放在选中态之后保证当前视图悬停也有反馈 */
+    @media (hover: hover) {
+        .collapsed :is(#sidebar-toggle, #quick-nav button):hover {
+            color: #0f5142;
+            background: radial-gradient(55px circle at var(--lens-x,50%) var(--lens-y,50%),#ffffffec,transparent),
+                        linear-gradient(145deg,#f2fff8,#c3eadb);
+            border-color: #93cdb9;
+            box-shadow: inset 0 1px #fff, 0 3px 12px #2b7b5b38;
+            transform: translateY(-1px);
+        }
+    }
+    .collapsed :is(#sidebar-toggle, #quick-nav button):active { transform: scale(.94); }
     .search {
         background: #f9fcfdbd;
         border: 1px solid #cadbdf;

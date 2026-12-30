@@ -71,26 +71,26 @@ const QWEN_LOGO_DEFS = `
 </linearGradient>
 </defs>`;
 
-// 品牌徽标：本地内联 SVG（不访问外部图标站，兼容 CSP default-src 'self'）。
-// 除 Qwen 沿用官方六瓣结外，其余用品牌配色 + 首字母徽章，避免依赖第三方图标资源。
-function brandBadge(color, label) {
-    return `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="${color}"/><text x="12" y="12" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="Inter,system-ui,sans-serif" font-size="10" font-weight="700">${label}</text></svg>`;
+// 品牌图标：官方彩色图标随仓库本地提供（web/brands/*.webp，取自 MIT 许可的 Lobe Icons），
+// 不访问外部图标站，兼容 CSP default-src 'self'。Qwen 沿用其官方六瓣结 SVG。
+function brandIcon(name) {
+    return `<img class="brand-icon" src="/brands/${name}.webp" alt="" aria-hidden="true">`;
 }
 const FALLBACK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="#7d8883" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L22 8L12 13L2 8ZM2 12L12 17L22 12M2 16L12 21L22 16"/></svg>`;
 const MODEL_BRANDS = [
     {match: /qwen|通义|dashscope/i},
-    {match: /deepseek|深度求索/i, icon: brandBadge("#4d6bfe", "DS")},
-    {match: /claude|anthropic/i, icon: brandBadge("#d97757", "C")},
-    {match: /gpt|chatgpt|openai|o1\b|o3\b|o4\b|azure/i, icon: brandBadge("#10a37f", "AI")},
-    {match: /gemini|gemma|google|vertex/i, icon: brandBadge("#4285f4", "G")},
-    {match: /glm|zhipu|智谱|bigmodel/i, icon: brandBadge("#3859ff", "GLM")},
-    {match: /kimi|moonshot|月之暗面/i, icon: brandBadge("#1f2937", "K")},
-    {match: /doubao|豆包|volcengine|火山/i, icon: brandBadge("#3370ff", "豆")},
-    {match: /ernie|文心|baidu/i, icon: brandBadge("#2932e1", "文")},
-    {match: /minimax|abab/i, icon: brandBadge("#ff5a36", "M")},
-    {match: /llama|meta/i, icon: brandBadge("#0668e1", "L")},
-    {match: /mistral/i, icon: brandBadge("#f97316", "M")},
-    {match: /grok|xai\b/i, icon: brandBadge("#111827", "X")},
+    {match: /deepseek|深度求索/i, icon: brandIcon("deepseek")},
+    {match: /claude|anthropic/i, icon: brandIcon("claude")},
+    {match: /gpt|chatgpt|openai|o1\b|o3\b|o4\b|azure/i, icon: brandIcon("openai")},
+    {match: /gemini|gemma|google|vertex/i, icon: brandIcon("gemini")},
+    {match: /glm|zhipu|智谱|bigmodel/i, icon: brandIcon("zhipu")},
+    {match: /kimi|moonshot|月之暗面/i, icon: brandIcon("moonshot")},
+    {match: /doubao|豆包|volcengine|火山/i, icon: brandIcon("doubao")},
+    {match: /ernie|文心|baidu/i, icon: brandIcon("baidu")},
+    {match: /minimax|abab/i, icon: brandIcon("minimax")},
+    {match: /llama|meta/i, icon: brandIcon("meta")},
+    {match: /mistral/i, icon: brandIcon("mistral")},
+    {match: /grok|xai\b/i, icon: brandIcon("xai")},
 ];
 const QWEN_BRAND = MODEL_BRANDS[0];
 
