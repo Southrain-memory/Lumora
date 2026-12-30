@@ -23,7 +23,7 @@ echo "==> 拉取镜像 $IMAGE"
 docker pull "$IMAGE"
 
 if docker ps -a --format '{{.Names}}' | grep -qx "$NAME"; then
-  echo "==> 移除旧容器 $NAME（数据卷 $VOLUME 保留）"
+  echo "==> 移除旧容器 ${NAME}（数据卷 $VOLUME 保留）"
   docker rm -f "$NAME" >/dev/null
 fi
 
