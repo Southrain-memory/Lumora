@@ -139,9 +139,9 @@ Lumora **没有账号系统**，任何能访问到页面的人都能读写同一
 | `LUMORA_CONFIG` | 模型配置文件路径 | 项目目录下 `ai_config.json` |
 | `LUMORA_ALLOWED_HOSTS` | 额外放行的对外 Host，逗号分隔 | 空（仅本机） |
 | `LUMORA_UPDATE_REPO` | 更新检查的 `owner/repo` | 空（关闭） |
-| `LUMORA_UPDATE_COMMAND` | 展示给部署者的更新命令 | `curl -fsSL https://raw.githubusercontent.com/Southrain-memory/Lumora/main/deploy/install.sh \| bash`（一键脚本部署）<br>Docker Compose 部署时为 `docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d` |
+| `LUMORA_UPDATE_COMMAND` | 展示给部署者的更新命令 | `curl -fsSL https://raw.githubusercontent.com/Southrain-memory/Lumora/main/deploy/install.sh \| bash`（一键脚本部署）<br>Docker Compose 部署时为 `docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d --force-recreate` |
 
-推送 `v*` 标签时，`.github/workflows/release.yml` 会运行单测、构建 amd64 + arm64 多架构镜像推送到 GHCR 并创建 Release 🚀。一键脚本部署者执行快速开始里的同一条命令即完成升级；Docker Compose 部署者执行 `docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d`（本地构建改用 `--build`），源码部署可执行 `./deploy/update.sh` 拉取并重启服务。配置 `LUMORA_UPDATE_REPO` 后，网页端「设置 → 关于」会只读检查 GitHub 最新 Release，发现新版本时显示版本号与可复制的更新命令；检查失败静默，留空即关闭。Linux 桌面开机自启可参考 `deploy/launch_web.sh.example` 与 `deploy/lumora.desktop.example` 🖥️
+推送 `v*` 标签时，`.github/workflows/release.yml` 会运行单测、构建 amd64 + arm64 多架构镜像推送到 GHCR 并创建 Release 🚀。一键脚本部署者执行快速开始里的同一条命令即完成升级；Docker Compose 部署者执行 `docker compose -f deploy/docker-compose.yml pull && docker compose -f deploy/docker-compose.yml up -d --force-recreate`（本地构建改用 `--build`），源码部署可执行 `./deploy/update.sh` 拉取并重启服务。配置 `LUMORA_UPDATE_REPO` 后，网页端「设置 → 关于」会只读检查 GitHub 最新 Release，发现新版本时显示版本号与可复制的更新命令；检查失败静默，留空即关闭。Linux 桌面开机自启可参考 `deploy/launch_web.sh.example` 与 `deploy/lumora.desktop.example` 🖥️
 
 ## 📁 项目结构
 

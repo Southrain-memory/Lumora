@@ -142,6 +142,22 @@ def profile_for_form(state, data):
     return updated_profile(original, data)
 
 
+def list_models_for_form(state, data):
+    """按表单尚未保存的 Base URL 与 API Key 读取上游模型列表；Model ID 可先留空。"""
+    original = profile_from(state, data.get("profile_id", state["active"]))
+    base_url = str(data.get("base_url") or "").strip().rstrip("/")
+    if not base_url:
+        raise ValueError("请先填写 API Base URL。")
+    if not base_url.startswith(("http://", "https://")):
+        raise ValueError("API Base URL 需要以 http:// 或 https:// 开头。")
+    if urllib.parse.urlsplit(base_url).path == "":
+        base_url += "/v1"
+    api_key = str(data.get("api_key") or "").strip()
+    if not api_key and base_url == original["base_url"]:
+        api_key = original["api_key"]
+    return list_upstream_models({"base_url": base_url, "api_key": api_key})
+
+
 def save_config(data):
     with _config_lock:
         state = read_profiles()

@@ -263,7 +263,13 @@
             <label>显示名称<input name="name" placeholder="可选，例如 本地英语导师" maxlength="60"></label>
             <label>API Base URL<input name="base_url" required placeholder="https://example.com/v1" autocomplete="off"></label>
             <label>API Key<span id="api-key-hint" class="hint"></span><input name="api_key" type="password" placeholder="留空表示保持不变" autocomplete="off"></label>
-            <label>Model ID<input name="model" required placeholder="模型名称" autocomplete="off"></label>
+            <label>Model ID
+                <span class="model-id-row">
+                    <input name="model" required placeholder="模型名称" autocomplete="off">
+                    <button type="button" id="fetch-models" class="secondary">获取模型</button>
+                </span>
+            </label>
+            <div id="model-options" class="model-options" hidden></div>
             <div class="settings-row">
                 <label>Temperature<input name="temperature" type="number" min="0" max="2" step="0.1"></label>
                 <label>最大输出 Tokens<input name="max_tokens" type="number" min="1" max="32000" step="1"></label>

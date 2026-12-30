@@ -1123,6 +1123,7 @@ function editProfile(profile) {
     for (const field of settingsForm.elements) {
         if (field.name) field.value = profile[field.name] ?? "";
     }
+    hideModelOptions();
     const key = settingsForm.elements.api_key;
     key.placeholder = profile.has_api_key ? "留空保留原密钥" : "无需密钥的本地服务可留空";
     settingsForm.elements.base_url.oninput = () => {
@@ -1130,15 +1131,81 @@ function editProfile(profile) {
         byId("api-key-hint").textContent = profile.has_api_key
             ? changed ? "地址变更时请重新填写密钥" : "已保存 " + profile.api_key_masked
             : "";
+        hideModelOptions();
     };
     settingsForm.elements.base_url.oninput();
     byId("models").scrollTop = 0;
     settingsForm.elements.namedItem("name").focus();
 }
 
+function hideModelOptions() {
+    const list = byId("model-options");
+    list.hidden = true;
+    list.replaceChildren();
+}
+
+byId("fetch-models").addEventListener("click", async () => {
+    const button = byId("fetch-models");
+    const fields = Object.fromEntries(new FormData(settingsForm));
+    fields.profile_id = editingId;
+    const baseUrl = String(fields.base_url || "").trim();
+    if (!baseUrl) {
+        byId("settings-error").textContent = "请先填写 API Base URL。";
+        return;
+    }
+    const error = byId("settings-error");
+    error.textContent = "";
+    button.disabled = true;
+    const originalLabel = button.textContent;
+    button.textContent = "获取中…";
+    try {
+        const response = await fetch("/api/ai/models", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(fields),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        const models = data.models || [];
+        const input = settingsForm.elements.model;
+        const list = byId("model-options");
+        list.replaceChildren();
+        if (!models.length) {
+            list.hidden = true;
+            error.textContent = "模型服务返回了空列表。";
+            return;
+        }
+        if (models.length === 1) {
+            input.value = models[0].id;
+            list.hidden = true;
+            return;
+        }
+        for (const entry of models) {
+            const option = element("button", entry.id);
+            option.type = "button";
+            if (entry.window) option.title = `上下文窗口约 ${entry.window} tokens`;
+            if (entry.id === input.value.trim()) option.setAttribute("aria-current", "true");
+            option.onclick = () => {
+                input.value = entry.id;
+                for (const item of list.querySelectorAll("button")) item.removeAttribute("aria-current");
+                option.setAttribute("aria-current", "true");
+                input.focus();
+            };
+            list.append(option);
+        }
+        list.hidden = false;
+    } catch (error) {
+        byId("settings-error").textContent = error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+    }
+});
+
 function closeProfileEditor() {
     settingsForm.hidden = true;
     settingsForm.elements.api_key.value = "";
+    hideModelOptions();
     byId("models").classList.remove("editing");
     byId("models").scrollTop = 0;
 }

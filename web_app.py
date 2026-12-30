@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 from urllib.request import ProxyHandler, Request, build_opener, urlopen
 
 import studio
-from ai import (selection_task, study_expressions, AiStore, ClientGone, UpstreamError, profile_for_form, public_profiles, read_profiles, list_upstream_models, load_config,
+from ai import (selection_task, study_expressions, AiStore, ClientGone, UpstreamError, profile_for_form, list_models_for_form, public_profiles, read_profiles, list_upstream_models, load_config,
                 open_chat_stream, prepare_chat, probe_context_window, public_config, run_chat_turns, save_config, test_connection)
 from backup import export_full, restore_full
 from knowledge import citation_matches
@@ -60,8 +60,8 @@ HOST = os.environ.get("LUMORA_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LUMORA_PORT", "18467"))
 # 代码版本标记：/health 会报告它。双击启动时若发现端口上是旧版本实例，
 # 新进程会自动请旧实例退出并接管端口，无需注销或手动重启。
-APP_BUILD = 53
-VERSION = "1.3.1"
+APP_BUILD = 55
+VERSION = "1.3.2"
 # 远程访问白名单：默认仅放行本机入口，不内置任何个人域名（防 DNS 重绑定）。
 # 需要远程访问时用 LUMORA_ALLOWED_HOSTS（逗号分隔）显式声明对外域名；
 # Host/Origin 检查只放行本机与这些域名。
@@ -363,7 +363,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode("utf-8"))
 
     def handle_ai_post(self, action):
-        if action not in ("ai/config", "ai/test", "ai/study", "ai/chat", "ai/delete", "ai/rename"):
+        if action not in ("ai/config", "ai/test", "ai/models", "ai/study", "ai/chat", "ai/delete", "ai/rename"):
             self.send_json({"error": "找不到这个操作。"}, 404)
             return
         try:
@@ -392,6 +392,12 @@ class RequestHandler(BaseHTTPRequestHandler):
             if action == "ai/test":
                 config = profile_for_form(read_profiles(), data)
                 self.send_json(test_connection(config))
+                return
+            if action == "ai/models":
+                models = list_models_for_form(read_profiles(), data)
+                if models is None:
+                    raise UpstreamError("无法从模型服务读取模型列表。")
+                self.send_json({"models": models})
                 return
             config = load_config(data.get("profile_id"))
             if action == "ai/study":
