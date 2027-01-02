@@ -35,6 +35,10 @@ FILES = {
     "/chat-navigation.css": ("chat-navigation.css", "text/css; charset=utf-8"),
     "/chat-navigation.js": ("chat-navigation.js", "text/javascript; charset=utf-8"),
     "/chat-controls.css": ("chat-controls.css", "text/css; charset=utf-8"),
+    "/magic.css": ("magic.css", "text/css; charset=utf-8"),
+    "/ambient-embers.js": ("ambient-embers.js", "text/javascript; charset=utf-8"),
+    "/wand-cursor.js": ("wand-cursor.js", "text/javascript; charset=utf-8"),
+    "/wand-cursor.svg": ("wand-cursor.svg", "image/svg+xml"),
     "/sidebar.css": ("sidebar.css", "text/css; charset=utf-8"),
     "/mobile.css": ("mobile.css", "text/css; charset=utf-8"),
     "/mobile.js": ("mobile.js", "text/javascript; charset=utf-8"),
@@ -60,8 +64,8 @@ HOST = os.environ.get("LUMORA_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LUMORA_PORT", "18467"))
 # 代码版本标记：/health 会报告它。双击启动时若发现端口上是旧版本实例，
 # 新进程会自动请旧实例退出并接管端口，无需注销或手动重启。
-APP_BUILD = 55
-VERSION = "1.3.2"
+APP_BUILD = 68
+VERSION = "1.4.0"
 # 远程访问白名单：默认仅放行本机入口，不内置任何个人域名（防 DNS 重绑定）。
 # 需要远程访问时用 LUMORA_ALLOWED_HOSTS（逗号分隔）显式声明对外域名；
 # Host/Origin 检查只放行本机与这些域名。

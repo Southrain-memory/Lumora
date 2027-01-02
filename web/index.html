@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="/sidebar.css">
     <link rel="stylesheet" href="/chat-controls.css">
     <link rel="stylesheet" href="/chat-navigation.css">
+    <link rel="stylesheet" href="/magic.css">
     <script src="/marked.min.js" defer></script>
     <script src="/purify.min.js" defer></script>
     <script src="/overlay-motion.js" defer></script>
@@ -22,8 +23,14 @@
     <script src="/studio.js" defer></script>
     <script src="/glass.js" defer></script>
     <script src="/mobile.js" defer></script>
+    <script src="/ambient-embers.js" defer></script>
+    <script src="/wand-cursor.js" defer></script>
 </head>
 <body>
+    <div class="library-light" aria-hidden="true">
+        <canvas class="library-embers"></canvas>
+    </div>
+    <canvas id="wand-sparks" popover="manual" aria-hidden="true" inert></canvas>
     <button id="sidebar-toggle" title="切换侧栏" aria-label="切换侧栏" aria-controls="sidebar" data-icon="panel"></button>
     <nav id="quick-nav" aria-label="快捷切换视图">
         <button type="button" data-view="collection" data-icon="library" title="收藏表达" aria-label="收藏表达" aria-current="true"></button>
@@ -96,7 +103,45 @@
                 <form id="chat-form" class="chat-form">
                     <button id="chat-latest" type="button" aria-label="跳到最新消息" title="跳到最新消息" hidden>
                         <span class="latest-arrow" data-icon="down" aria-hidden="true"></span>
-                        <span class="latest-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <span class="latest-ink" aria-hidden="true">
+                            <svg class="quill-assets" width="0" height="0" focusable="false">
+                                <defs>
+                                    <linearGradient id="quill-plume" x1="0" x2="1" y1="1" y2="0">
+                                        <stop stop-color="#17483f"/><stop offset=".58" stop-color="#32816c"/><stop offset="1" stop-color="#d3b37a"/>
+                                    </linearGradient>
+                                    <g id="quill-illustration">
+                                        <path fill="url(#quill-plume)" d="M7 27C5 20 9 13 16 9l-1 3c4-6 11-9 18-9-2 3-2 7-4 10l-4 3 4-1c-3 6-8 9-14 9l3-3c-3 2-7 4-11 6Z"/>
+                                        <path class="quill-ribs" d="M11 23l-1-5m4 2 6-1m-5-1-1-4m4 2 6-2m-4 0 1-4m3 1 4-2"/>
+                                        <path class="quill-shaft" d="M4 31C9 24 16 16 30 5"/>
+                                        <path class="quill-nib" d="M8 26l2 1-5 5-1-1Z"/>
+                                    </g>
+                                </defs>
+                            </svg>
+                            <svg class="magic-quill" viewBox="0 0 38 34">
+                                <use class="quill-plume" href="#quill-illustration"/>
+                                <path class="quill-spark" d="M33 16q.6 3.8 4.3 4.4-3.7.6-4.3 4.3-.6-3.7-4.3-4.3 3.7-.6 4.3-4.4Z"/>
+                                <circle class="quill-spark" cx="26" cy="26" r="1.1"/>
+                            </svg>
+                            <i></i><i></i><i></i>
+                            <svg class="quill-writing" viewBox="0 0 76 40" focusable="false">
+                                <defs>
+                                    <linearGradient id="quill-black-ink">
+                                        <stop stop-color="#171518" stop-opacity=".3"/>
+                                        <stop offset=".11" stop-color="#171518"/>
+                                        <stop offset=".51" stop-color="#171518"/>
+                                        <stop offset=".73" stop-color="#171518" stop-opacity=".85"/>
+                                        <stop offset=".91" stop-color="#171518"/>
+                                        <stop offset="1" stop-color="#171518" stop-opacity=".26"/>
+                                    </linearGradient>
+                                </defs>
+                                <path id="quill-writing-line" pathLength="1"
+                                      d="M5 35C10 34 13 30 15 25C18 17 13 20 12 24C10 30 13 34 18 32C22 31 24 27 27 27C29 27 26 31 30 29C34 28 37 23 40 24C42 24 40 26 43 25Q50 23 54 20.5"/>
+                                <g class="quill-carrier">
+                                    <use href="#quill-illustration" transform="scale(.72) translate(-4 -31)"/>
+                                    <circle class="quill-ink-bead" r="1.4"/>
+                                </g>
+                            </svg>
+                        </span>
                     </button>
                     <button type="button" id="phone-chat-tools" aria-label="聊天工具" aria-controls="chat-tools" aria-expanded="false">+</button>
                     <button type="button" id="phone-collapse" title="收起输入框" aria-label="收起输入框" data-icon="down"></button>
@@ -243,6 +288,8 @@
                 <label>行距<input type="range" id="leading" min="1.4" max="2.2" step="0.1" value="1.8"><output id="leading-value"></output></label>
                 <div id="sample">One step at a time.<br>一步一步，慢慢来。</div>
                 <button id="reset-style" class="secondary">恢复默认</button>
+                <label>背景魔法光迹<input id="magic-light-enabled" type="checkbox" checked></label>
+                <label>魔杖光标与尾迹<input id="wand-cursor-enabled" type="checkbox" checked></label>
                 <div class="phone-navigation-settings">
                     <h3>底部导航</h3>
                     <label class="phone-setting-toggle">

@@ -90,6 +90,8 @@
         if (view.hidden) return;
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
         scrollPosition.hidden = maxScroll < 2 || !messages.firstElementChild;
+        // 已经在最底端时不需要「跳到最新」，向上翻看历史才浮出按钮。
+        latest.hidden = !messages.firstElementChild || maxScroll - scrollY <= 32;
         const progress = maxScroll ? Math.max(0, Math.min(1, scrollY / maxScroll)) : 0;
         scrollPosition.style.setProperty("--chat-scroll-progress", String(progress));
         if (!turns.length) return;
@@ -107,7 +109,6 @@
     function refresh() {
         const next = [...messages.querySelectorAll(":scope > .user")];
         marks.style.setProperty("--turn-count", String(Math.max(1,next.length)));
-        latest.hidden = !messages.firstElementChild;
         if (next.length === turns.length && next.every((turn, i) => turn === turns[i])) { markVisible(); return; }
         expand(false);
         turns = next;

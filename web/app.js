@@ -10,6 +10,7 @@ const backupFile = byId("backup-file");
 let entries = [];
 let selectedDate = "";
 let editingId = null;
+const collapsedDays = new Set();
 let statusTimer;
 
 function renderMarkdown(text) {
@@ -30,6 +31,7 @@ const paths = {
     type: "M3 19L9 4L15 19M5 14H13M17 11Q22 9 22 14V19M22 14Q16 13 17 17Q18 20 22 17",
     add: "M12 5V19M5 12H19",
     book: "M12 7Q7 3 2 5V19Q7 17 12 21Q17 17 22 19V5Q17 3 12 7V21",
+    bookmark: "M6 3H18V21L12 16L6 21ZM9 10L11 12L15 8",
     panel: "M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4ZM9 4V20",
     library: "M4 4V20M8 4V20M12 6V20M16 4L21 19",
     spark: "M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 2V8M16 5H22",
@@ -146,11 +148,36 @@ document.addEventListener("keydown", (event) => {
     if (narrow.matches && event.key === "Escape") setSidebar(false);
 });
 
-function notify(message) {
-    byId("status").textContent = message;
+function notify(message, saved = false) {
+    const status = byId("status");
+    status.classList.toggle("saved-notice", saved);
+    status.textContent = message;
+    if (saved) {
+        const mark = element("span", "", "saved-mark");
+        mark.setAttribute("aria-hidden", "true");
+        addIcon(mark, "bookmark");
+        status.prepend(mark);
+    }
     clearTimeout(statusTimer);
-    statusTimer = setTimeout(() => { byId("status").textContent = ""; }, 4500);
+    statusTimer = setTimeout(() => {
+        status.textContent = "";
+        status.classList.remove("saved-notice");
+    }, 4500);
 }
+
+const magicLight = byId("magic-light-enabled");
+magicLight.checked = localStorage.getItem("lumora.magic-light") !== "off";
+function applyMagicLight() {
+    document.body.classList.toggle("ambient-disabled", !magicLight.checked);
+}
+applyMagicLight();
+magicLight.addEventListener("change", () => {
+    localStorage.setItem("lumora.magic-light", magicLight.checked ? "on" : "off");
+    applyMagicLight();
+});
+document.addEventListener("visibilitychange", () => {
+    document.body.classList.toggle("ambient-paused", document.hidden);
+});
 
 window.Lumora = { byId, element, notify, request, addIcon, renderMarkdown };
 
@@ -199,6 +226,7 @@ function dateTitle(prefix) {
 
 function browse(prefix) {
     selectedDate = prefix;
+    collapsedDays.clear();
     search.value = "";
     updateNavigation();
     renderEntries();
@@ -318,9 +346,35 @@ function renderEntries() {
     for (const entry of shown) {
         const day = entry.created_at.slice(0, 10);
         if (day !== previousDay) {
-            group = element("section", "", "day-group");
-            group.append(element("h2", dateTitle(day), "day-title"));
-            list.append(group);
+            const section = element("section", "", "day-group");
+            const heading = element("h2", "", "day-title");
+            const toggle = element("button", "", "day-toggle");
+            const collapse = element("div", "", "day-collapse");
+            const bodyNode = element("div", "", "day-body");
+            const bodyId = "day-" + day;
+            const collapsed = collapsedDays.has(day);
+            toggle.type = "button";
+            toggle.setAttribute("aria-expanded", String(!collapsed));
+            toggle.setAttribute("aria-controls", bodyId);
+            addIcon(toggle, "down");
+            toggle.append(element("span", dateTitle(day)));
+            toggle.addEventListener("click", () => {
+                const isCollapsed = section.classList.toggle("collapsed");
+                toggle.setAttribute("aria-expanded", String(!isCollapsed));
+                collapse.inert = isCollapsed;
+                if (isCollapsed) collapsedDays.add(day);
+                else collapsedDays.delete(day);
+            });
+            heading.append(toggle);
+            collapse.id = bodyId;
+            collapse.append(bodyNode);
+            section.append(heading, collapse);
+            if (collapsed) {
+                section.classList.add("collapsed");
+                collapse.inert = true;
+            }
+            list.append(section);
+            group = bodyNode;
             previousDay = day;
         }
         if (splitLibrary.matches) {
@@ -472,7 +526,7 @@ form.addEventListener("submit", async (event) => {
         overlayMotion.closeDialog(editor);
         if (adding && !editorSource) browse("");
         await reload();
-        notify(adding ? "已收藏" : "已保存");
+        notify(adding ? "已收藏" : "已保存", adding);
     } catch (error) {
         if (editor.open) byId("form-error").textContent = error.message;
         else notify(error.message);

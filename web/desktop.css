@@ -207,12 +207,18 @@
     #exercise .review { background: #ecf6f1; border: 1px solid #d5e9e1; }
 }
 /* Single-column library cards. The split view keeps its compact list. */
-#list .day-group:has(> .entry) {
+#list .day-group:has(.entry) {
     display: grid;
     gap: 12px;
     padding-top: 26px;
+    transition: gap .36s cubic-bezier(.22,1,.36,1);
 }
-#list .day-group > .entry {
+#list .day-group:has(.entry).collapsed { gap: 0; }
+#list .day-group:has(.entry) .day-body {
+    display: grid;
+    gap: 12px;
+}
+#list .day-body > .entry {
     padding: clamp(13px, 2vw, 22px);
     border: 1px solid #dce8e8;
     border-radius: 17px;
@@ -221,19 +227,23 @@
     align-items: start;
     row-gap: 8px;
 }
-#list .day-group > .entry .source {
+#list .day-body > .entry .source {
     margin-top: 2px;
     padding-top: 6px;
 }
-#list .day-group:has(> .entry) .day-title {
+#list .day-group:has(.entry) .day-title {
     width: fit-content;
+    margin: 0;
+    padding: 0;
+}
+#list .day-group:has(.entry) .day-toggle {
     margin: 0;
     padding: 4px 10px;
     border-radius: 8px;
     background: #e0efe9;
 }
 @media (max-width: 760px) {
-    #list .day-group > .entry .entry-actions {
+    #list .day-body > .entry .entry-actions {
         grid-row: auto;
         grid-column: 1;
         justify-content: flex-end;

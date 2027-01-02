@@ -673,7 +673,7 @@ batchSave.onclick = async () => {
         await request("/api/add", JSON.stringify({items}));
         overlayMotion.closeDialog(extraction);
         await reload();
-        notify("已收藏 " + items.length + " 条表达");
+        notify("已收藏 " + items.length + " 条表达", true);
     } catch (error) {
         batchStatus.textContent = error.message;
         await reload().catch(() => {});
@@ -681,11 +681,19 @@ batchSave.onclick = async () => {
     }
 };
 
+function setChatPhase(phase) {
+    const latest = byId("chat-latest");
+    aiView.dataset.chatPhase = phase;
+    const state = {waiting: "等待模型回复", lookup: "正在检索收藏", streaming: "正在输出"}[phase];
+    const label = state ? state + "，跳到最新消息" : "跳到最新消息";
+    latest.setAttribute("aria-label", label);
+    latest.title = label;
+}
+
 function setGenerating(active) {
     generating = active;
     aiView.classList.toggle("chat-generating", active);
-    const latest = byId("chat-latest");
-    latest.setAttribute("aria-label", active ? "正在生成，跳到最新消息" : "跳到最新消息");
+    setChatPhase(active ? "waiting" : "");
     chatStop.hidden = !active;
     chatSend.disabled = active;
     byId("chat-form").classList.toggle("generating", active);
@@ -707,6 +715,7 @@ async function runGeneration(payload, existingCard = null) {
     const body = element("div", "", "markdown");
     const marker = element("span", "", "chat-stream-end");
     const toolLine = element("div", "", "tool-status");
+    toolLine.setAttribute("role", "status");
     toolLine.hidden = true;
     let received = payload.previous || "";
     if (received) body.innerHTML = renderMarkdown(received);
@@ -772,12 +781,15 @@ async function runGeneration(payload, existingCard = null) {
                         }
                     }
                     else if (event === "content") {
+                        if (aiView.dataset.chatPhase !== "streaming") setChatPhase("streaming");
                         received += data.text;
                         render();
                     } else if (event === "tool") {
+                        setChatPhase("lookup");
                         toolLine.hidden = false;
                         toolLine.textContent = data.label + "…";
                     } else if (event === "tool_done") {
+                        setChatPhase("waiting");
                         toolLine.hidden = false;
                         const found = data.name === "check_expression_exists"
                             ? null : data.count;
@@ -875,13 +887,28 @@ byId("chat-form").addEventListener("submit", (event) => {
     sendMessage(message);
 });
 
+// 新发出的提问从输入区上沿滑到自己的位置，滑行期间被输入框遮住的部分自然露出。
+function riseFromComposer(card) {
+    if (!card.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const travel = byId("chat-form").getBoundingClientRect().top - card.getBoundingClientRect().top;
+    if (travel <= 0) return;
+    // 首条消息时输入区会贴到页面底部，限制起点距离，避免气泡跨屏飞入。
+    const distance = Math.min(travel, 140);
+    card.animate([
+        {transform: `translateY(${distance}px)`, opacity: 0},
+        {transform: "none", opacity: 1},
+    ], {duration: 480, easing: "cubic-bezier(.35,.65,.15,1)"});
+}
+
 function sendMessage(message, task, context) {
     const labels = task ? [] : activeRefs.map(ref => ref.label);
     // 发送前取出引用快照：chip 会在提交后清空，必须把范围随请求一起带出去。
     const refSnapshot = task ? [] : activeRefs.map(({ kind, days, start, end, ids }) => ({ kind, days, start, end, ids }));
-    chatMessages.append(userCard(message, task, labels));
+    const card = userCard(message, task, labels);
+    chatMessages.append(card);
     byId("chat-empty").hidden = true;
     window.scrollTo(0, document.body.scrollHeight);
+    riseFromComposer(card);
     if (!task) { activeRefs.length = 0; renderRefChips(); }
     const payload = task ? { action: "selection", task, selection: message, context } : { action: "send", message };
     runGeneration({ ...payload, conversation_id: currentConversation, refs: refSnapshot });
